@@ -1,0 +1,119 @@
+import SwiftUI
+import TimeCore
+
+struct EntriesView: View {
+    @EnvironmentObject var state: AppState
+    @State private var editing: TimeEntry?
+
+    var body: some View {
+        let rollup = Rollups.rollup(month: state.currentMonth, entries: state.entries)
+        let overlaps = Validation.overlappingEntryIDs(rollup.entries)
+
+        VStack(alignment: .leading, spacing: 8) {
+            Text("\(ReportHTML.monthTitle(rollup.month)) — "
+                 + "\(CSVExport.formatHours(rollup.totalHours)) hours")
+                .font(.headline)
+            if rollup.entries.isEmpty {
+                Text("No entries this month yet.").foregroundStyle(.secondary)
+                Spacer()
+            } else {
+                List(rollup.entries) { entry in
+                    HStack(spacing: 8) {
+                        Text(overlaps.contains(entry.id) ? "⚠️" : "")
+                            .frame(width: 20)
+                            .help("Overlaps another timed entry")
+                        Text(entry.date).monospacedDigit().frame(width: 84, alignment: .leading)
+                        Text(CSVExport.formatHours(entry.hours) + "h")
+                            .monospacedDigit().frame(width: 50, alignment: .trailing)
+                        Text("P\(entry.phase)").frame(width: 28)
+                        Text(entry.workstream).frame(width: 150, alignment: .leading)
+                        Text(entry.note).lineLimit(1).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Edit") { editing = entry }
+                        Button("Delete", role: .destructive) { state.deleteEntry(id: entry.id) }
+                            .disabled(!state.canWrite)
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .frame(minWidth: 640, minHeight: 400)
+        .sheet(item: $editing) { entry in
+            EntryEditSheet(entry: entry).environmentObject(state)
+        }
+    }
+}
+
+private struct EntryEditSheet: View {
+    @EnvironmentObject var state: AppState
+    @Environment(\.dismiss) private var dismiss
+    let entry: TimeEntry
+    @State private var hoursText = ""
+    @State private var workstream = ""
+    @State private var note = ""
+    @State private var phase = 0
+    @State private var errorMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Edit entry — \(entry.date)").font(.headline)
+            TextField("Hours", text: $hoursText).textFieldStyle(.roundedBorder)
+            Picker("Workstream", selection: $workstream) {
+                ForEach(state.config.workstreams, id: \.self) { Text($0).tag($0) }
+            }
+            Picker("Phase", selection: $phase) {
+                ForEach(0...3, id: \.self) { Text("Phase \($0)").tag($0) }
+            }
+            TextField("Note", text: $note).textFieldStyle(.roundedBorder)
+            if entry.start != nil {
+                Text("Changing hours converts this timed entry to a manual one.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            if let errorMessage {
+                Text(errorMessage).foregroundStyle(.red).font(.callout)
+            }
+            HStack {
+                Button("Cancel") { dismiss() }
+                Spacer()
+                Button("Save") { save() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!state.canWrite)
+            }
+        }
+        .padding(20)
+        .frame(width: 380)
+        .onAppear {
+            hoursText = CSVExport.formatHours(entry.hours)
+            workstream = entry.workstream
+            note = entry.note
+            phase = entry.phase
+        }
+    }
+
+    private func save() {
+        guard var hours = Double(hoursText) else {
+            errorMessage = "Hours must be a number."
+            return
+        }
+        guard hours > 0, hours <= 24 else {
+            errorMessage = hours <= 0 ? "Hours must be greater than zero." : "Hours cannot exceed 24."
+            return
+        }
+        hours = (hours * 100).rounded() / 100
+        var updated = entry
+        if hours != entry.hours {
+            updated.start = nil   // timestamps no longer describe the entry
+            updated.end = nil
+        }
+        updated.hours = hours
+        updated.workstream = workstream
+        updated.note = note
+        updated.phase = phase
+        state.updateEntry(updated)
+        if let storeError = state.storeError {
+            errorMessage = "Could not save: \(storeError)"
+            return
+        }
+        dismiss()
+    }
+}

@@ -1,0 +1,4 @@
+.build/
+.swiftpm/
+*.xcodeproj
+.clearance-rendered-preview-*/

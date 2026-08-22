@@ -2,10 +2,15 @@ import Foundation
 
 public enum ReportHTML {
     public static func html(for rollup: MonthRollup, config: Config) -> String {
-        let title = "FareAudit Time Report — \(monthTitle(rollup.month))"
+        let project = (config.projectName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let heading = project.isEmpty ? "Time Report" : "\(esc(project)) Time Report"
+        let title = "\(heading) — \(monthTitle(rollup.month))"
         var body = "<h1>\(title)</h1>"
-        body += "<p class=\"meta\">Ted Beatie · LaunchBridge · detailed time records "
-        body += "per engagement terms</p>"
+
+        let preparedBy = (config.preparedBy ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !preparedBy.isEmpty {
+            body += "<p class=\"meta\">\(esc(preparedBy))</p>"
+        }
 
         body += "<h2>Daily entries</h2><table><thead><tr>"
         body += "<th>Date</th><th class=\"num\">Hours</th><th>Phase</th>"

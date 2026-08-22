@@ -11,7 +11,7 @@ final class ReportExportTests: XCTestCase {
         let rollup = Rollups.rollup(month: "2026-08",
             entries: [entry("2026-08-03", 40, phase: 1), entry("2026-08-04", 2.5, phase: 1)])
         let html = ReportHTML.html(for: rollup, config: .default)
-        XCTAssertTrue(html.contains("FareAudit Time Report — August 2026"))
+        XCTAssertTrue(html.contains("Time Report — August 2026"))
         XCTAssertTrue(html.contains("42.5"))            // total hours
         XCTAssertTrue(html.contains("$11,687.50"))      // 42.5 * 275
         XCTAssertTrue(html.contains("$275.00"))         // rate line
@@ -39,6 +39,49 @@ final class ReportExportTests: XCTestCase {
         let html = ReportHTML.html(for: rollup, config: .default)
         XCTAssertTrue(html.contains("a &lt;b&gt; &amp; c"))
         XCTAssertFalse(html.contains("a <b> & c"))
+    }
+
+    func testDefaultConfigHasNoBylineAndGenericTitle() {
+        let rollup = Rollups.rollup(month: "2026-08",
+            entries: [entry("2026-08-03", 1, phase: 1)])
+        let html = ReportHTML.html(for: rollup, config: .default)
+        XCTAssertTrue(html.contains("<h1>Time Report — August 2026</h1>"))
+        XCTAssertFalse(html.contains("class=\"meta\""))
+    }
+
+    func testProjectNameAndPreparedByAppearWhenConfigured() {
+        var config = Config.default
+        config.projectName = "Acme"
+        config.preparedBy = "Jane Doe · Consulting"
+        let rollup = Rollups.rollup(month: "2026-08",
+            entries: [entry("2026-08-03", 1, phase: 1)])
+        let html = ReportHTML.html(for: rollup, config: config)
+        XCTAssertTrue(html.contains("<h1>Acme Time Report — August 2026</h1>"))
+        XCTAssertTrue(html.contains("<title>Acme Time Report — August 2026</title>"))
+        XCTAssertTrue(html.contains("<p class=\"meta\">Jane Doe · Consulting</p>"))
+    }
+
+    func testBlankProjectNameAndBylineAreTreatedAsUnset() {
+        var config = Config.default
+        config.projectName = "   "
+        config.preparedBy = "\n "
+        let rollup = Rollups.rollup(month: "2026-08",
+            entries: [entry("2026-08-03", 1, phase: 1)])
+        let html = ReportHTML.html(for: rollup, config: config)
+        XCTAssertTrue(html.contains("<h1>Time Report — August 2026</h1>"))
+        XCTAssertFalse(html.contains("class=\"meta\""))
+    }
+
+    func testEscapesHTMLInProjectNameAndByline() {
+        var config = Config.default
+        config.projectName = "A&B <script>"
+        config.preparedBy = "Jane <b>Doe</b>"
+        let rollup = Rollups.rollup(month: "2026-08",
+            entries: [entry("2026-08-03", 1, phase: 1)])
+        let html = ReportHTML.html(for: rollup, config: config)
+        XCTAssertTrue(html.contains("A&amp;B &lt;script&gt; Time Report"))
+        XCTAssertTrue(html.contains("Jane &lt;b&gt;Doe&lt;/b&gt;"))
+        XCTAssertFalse(html.contains("<script>"))
     }
 
     func testMoneyAndMonthTitleHelpers() {

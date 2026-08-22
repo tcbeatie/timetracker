@@ -40,6 +40,28 @@ final class ModelsTests: XCTestCase {
         XCTAssertEqual(back, [e])
     }
 
+    /// Existing config.json files predate projectName/preparedBy. Decoding must
+    /// tolerate their absence — a throw here would trip the corrupt-file guard
+    /// and disable writes against real data.
+    func testConfigDecodesWithoutOptionalFields() throws {
+        let legacy = """
+        {"currentPhase":1,"hourlyRate":150,"workstreams":["Build","Admin"]}
+        """
+        let config = try JSONCoding.decoder().decode(Config.self, from: Data(legacy.utf8))
+        XCTAssertEqual(config.workstreams, ["Build", "Admin"])
+        XCTAssertEqual(config.currentPhase, 1)
+        XCTAssertEqual(config.hourlyRate, 150)
+        XCTAssertNil(config.projectName)
+        XCTAssertNil(config.preparedBy)
+    }
+
+    func testConfigOmitsUnsetOptionalFieldsWhenEncoding() throws {
+        let data = try JSONCoding.encoder().encode(Config.default)
+        let json = String(decoding: data, as: UTF8.self)
+        XCTAssertFalse(json.contains("projectName"))
+        XCTAssertFalse(json.contains("preparedBy"))
+    }
+
     func testConfigDefaults() {
         let c = Config.default
         XCTAssertEqual(c.workstreams.count, 7)

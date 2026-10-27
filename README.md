@@ -14,7 +14,7 @@ menu bar icon). From its menu you can:
 - Start/stop a timer for the work you're doing right now, or add a manual
   entry for time after the fact.
 - Tag each entry with a **workstream** (a free-form category you define, e.g.
-  "Build", "Client calls", "Admin" — see `config.json` below) and a
+  "Build", "Client calls", "Admin" — see the shared list in `registry.json` below) and a
   **phase** (an integer, e.g. 0–3, for whatever project phases you're using).
 - Review and edit past entries.
 - Export a month's entries as a CSV (for spreadsheets) and a PDF (a clean,
@@ -70,7 +70,7 @@ All data is plain JSON, stored **outside of git**. Each client has its own
 | File            | Contents                                              |
 |------------------|--------------------------------------------------------|
 | `entries.json`   | every logged time entry (date, hours, phase, workstream, note) |
-| `config.json`    | the list of workstreams, the current phase, the hourly rate, and optional `projectName` / `preparedBy` for the report title and byline |
+| `config.json`    | the current phase, the hourly rate, and optional `projectName` / `preparedBy` for the report title and byline (a `workstreams` list here only seeds the shared list on first run) |
 
 Monthly exports are written into the client's folder as
 `<displayName>-Time-YYYY-MM.csv` and `.pdf`, where the display name is the
@@ -83,7 +83,7 @@ The app itself keeps two files in
 
 | File             | Contents                                              |
 |-------------------|--------------------------------------------------------|
-| `registry.json`   | the registered client folders, the last-used client, and the shared workstream list |
+| `registry.json`   | the registered client folders, the last-used client, and the shared workstream list used by the menu |
 | `running.json`    | the single in-flight timer, if one is running (only one timer exists across all clients) |
 
 See `Sources/TimeTracker/AppPaths.swift` for how these locations are
@@ -119,6 +119,11 @@ There is no in-app "add client" yet. To register one:
    }
    ```
 
+   In Step 1, `currency` and `phases` are ignored; they take effect once
+   Step 2 lands. Until then only `projectName` (display name and export
+   filename) and `currentPhase` matter, and with no `hourlyRate` reports
+   show hours only.
+
 2. Add the folder to `engagements` in
    `~/Library/Application Support/TimeTracker/registry.json`:
 
@@ -127,7 +132,6 @@ There is no in-app "add client" yet. To register one:
    ```
 
 3. Quit and relaunch the app. The client appears under "Start other client".
-
 
 ## Installing on another Mac
 

@@ -50,18 +50,28 @@ public final class Store {
     }
 
     private func load<T: Decodable>(_ type: T.Type, from url: URL) throws -> T? {
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        let data = try Data(contentsOf: url)
-        do {
-            return try JSONCoding.decoder().decode(T.self, from: data)
-        } catch {
-            throw StoreError.corruptFile(url, underlying: error)
-        }
+        try loadJSON(type, from: url)
     }
 
     func atomicWrite<T: Encodable>(_ value: T, to url: URL) throws {
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let data = try JSONCoding.encoder().encode(value)
-        try data.write(to: url, options: .atomic)
+        try atomicWriteJSON(value, to: url)
     }
+}
+
+/// Nil when the file is absent; throws `corruptFile` when it is present but undecodable.
+func loadJSON<T: Decodable>(_ type: T.Type, from url: URL) throws -> T? {
+    guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+    let data = try Data(contentsOf: url)
+    do {
+        return try JSONCoding.decoder().decode(T.self, from: data)
+    } catch {
+        throw StoreError.corruptFile(url, underlying: error)
+    }
+}
+
+func atomicWriteJSON<T: Encodable>(_ value: T, to url: URL) throws {
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                            withIntermediateDirectories: true)
+    let data = try JSONCoding.encoder().encode(value)
+    try data.write(to: url, options: .atomic)
 }

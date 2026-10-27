@@ -12,17 +12,19 @@ final class AppState: ObservableObject {
     @Published var pendingSwitchWorkstream: String?
 
     let store: Store
+    private let control: ControlStore // stopgap until Task 4 rewires AppState
     private var ticker: Timer?
 
     init(store: Store = Store(directory: AppPaths.dataDirectory)) {
         self.store = store
+        self.control = ControlStore(directory: store.directory)
         do {
             entries = try store.loadEntries()
             config = try store.loadConfig()
         } catch {
             storeError = error.localizedDescription
         }
-        running = store.loadRunningTimer() // crash/restart recovery
+        running = control.loadRunningTimer() ?? store.legacyRunningTimer() // crash/restart recovery
         let ticker = Timer(timeInterval: 30, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.now = Date() }
         }
@@ -52,7 +54,7 @@ final class AppState: ObservableObject {
         guard canWrite, running == nil else { return }
         let timer = RunningTimer(start: Date(), phase: config.currentPhase, workstream: workstream)
         do {
-            try store.saveRunningTimer(timer)
+            try control.saveRunningTimer(timer)
             running = timer
             now = Date()
         } catch {
@@ -68,12 +70,12 @@ final class AppState: ObservableObject {
         persist(entries + [entry])
         // If the write failed, keep the timer so no billable hours are lost.
         guard storeError == nil else { return }
-        store.clearRunningTimer()
+        control.clearRunningTimer()
         self.running = nil
     }
 
     func discardTimer() {
-        store.clearRunningTimer()
+        control.clearRunningTimer()
         running = nil
         pendingSwitchWorkstream = nil
     }

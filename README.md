@@ -64,34 +64,70 @@ automatically.
 
 ## Data
 
-All data is plain JSON, stored **outside of git**, in a `timetracking/`
-folder next to wherever you keep this project:
+All data is plain JSON, stored **outside of git**. Each client has its own
+`timetracking/` folder next to its project files:
 
 | File            | Contents                                              |
 |------------------|--------------------------------------------------------|
 | `entries.json`   | every logged time entry (date, hours, phase, workstream, note) |
 | `config.json`    | the list of workstreams, the current phase, the hourly rate, and optional `projectName` / `preparedBy` for the report title and byline |
-| `running.json`   | the in-flight timer, if one is currently running       |
 
-Monthly exports are written alongside them as `FareAudit-Time-YYYY-MM.csv`
-and `FareAudit-Time-YYYY-MM.pdf`. The app creates the folder automatically on first run —
-you don't need to create it by hand.
+Monthly exports are written into the client's folder as
+`<displayName>-Time-YYYY-MM.csv` and `.pdf`, where the display name is the
+config's `projectName`, falling back to the parent folder's name (so
+FareAudit's stay `FareAudit-Time-YYYY-MM.*`).
 
-See `Sources/TimeTracker/AppPaths.swift` for exactly how the data directory
-is located; by default it looks for a couple of candidate project folders
-and falls back to the first one for a fresh setup. Adjust those candidates
-to match your own folder layout if you're reusing this app for a different
-project.
+The app itself keeps two files in
+`~/Library/Application Support/TimeTracker/` (override with the
+`TIMETRACKER_SUPPORT_DIR` environment variable):
+
+| File             | Contents                                              |
+|-------------------|--------------------------------------------------------|
+| `registry.json`   | the registered client folders, the last-used client, and the shared workstream list |
+| `running.json`    | the single in-flight timer, if one is running (only one timer exists across all clients) |
+
+See `Sources/TimeTracker/AppPaths.swift` for how these locations are
+resolved. The registry is created automatically on first launch with the
+existing FareAudit `timetracking/` folder (if it already has `entries.json`)
+and its seven workstreams.
 
 ## In progress: multiple engagements
 
 The `multi-engagement` branch is extending the app to track several clients
-in parallel from one menu: one data folder per client, a shared workstream
-list, per-client phases/rate/currency, and a menu that defaults to the most
-recently used client. See
+in parallel from one menu. **Step 1 is shipped on this branch**: one data
+folder per client, a shared workstream list, and a menu that defaults to the
+most recently used client with the others under "Start other client". Step 2
+(billing: phases with billing basis and discount, currency, amounts in the
+reports) and Step 3 (conveniences such as "Add workstream…" and "Add client
+folder…" in the menu) remain. See
 [`docs/superpowers/specs/2026-10-27-multi-engagement-design.md`](docs/superpowers/specs/2026-10-27-multi-engagement-design.md).
-The sections above describe the app as it works today; they'll be rewritten
-when that work lands.
+
+### Adding a client by hand
+
+There is no in-app "add client" yet. To register one:
+
+1. Create `<project>/timetracking/config.json`. For example, AMI (21materials):
+
+   ```json
+   {
+     "projectName": "AMI",
+     "currency": "EUR",
+     "currentPhase": 0,
+     "phases": [
+       { "number": 0, "name": "Pre-engagement", "basis": "hourly", "discountPercent": 100 }
+     ]
+   }
+   ```
+
+2. Add the folder to `engagements` in
+   `~/Library/Application Support/TimeTracker/registry.json`:
+
+   ```json
+   { "path": "/Users/you/Projects/21materials/timetracking" }
+   ```
+
+3. Quit and relaunch the app. The client appears under "Start other client".
+
 
 ## Installing on another Mac
 

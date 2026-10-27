@@ -17,7 +17,7 @@ struct ManualEntryView: View {
             TextField("Hours", text: $hoursText, prompt: Text("e.g. 2.5"))
                 .textFieldStyle(.roundedBorder)
             Picker("Workstream", selection: $workstream) {
-                ForEach(state.config.workstreams, id: \.self) { Text($0).tag($0) }
+                ForEach((state.config.workstreams ?? []), id: \.self) { Text($0).tag($0) }
             }
             TextField("Note", text: $note, prompt: Text("What did you work on?"))
                 .textFieldStyle(.roundedBorder)
@@ -39,7 +39,7 @@ struct ManualEntryView: View {
             hoursText = ""
             note = ""
             errorMessage = nil
-            workstream = state.config.workstreams.first ?? ""
+            workstream = (state.config.workstreams ?? []).first ?? ""
         }
     }
 

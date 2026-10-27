@@ -36,10 +36,11 @@ final class StoreTests: XCTestCase {
         }
     }
 
-    func testLoadConfigCreatesDefaultWhenMissing() throws {
-        XCTAssertEqual(try store.loadConfig(), Config.default)
-        // and it persisted the default to disk
-        XCTAssertTrue(FileManager.default.fileExists(
+    func testMissingConfigThrowsAndWritesNothing() {
+        XCTAssertThrowsError(try store.loadConfig()) {
+            XCTAssertEqual(($0 as? StoreError)?.isMissingConfig, true)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(
             atPath: dir.appendingPathComponent("config.json").path))
     }
 

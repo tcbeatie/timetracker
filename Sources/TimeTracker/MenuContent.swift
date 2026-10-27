@@ -13,7 +13,7 @@ struct MenuContent: View {
         }
 
         if state.running == nil {
-            ForEach(state.config.workstreams, id: \.self) { workstream in
+            ForEach((state.config.workstreams ?? []), id: \.self) { workstream in
                 Button("Start: \(workstream)") { state.startTimer(workstream: workstream) }
                     .disabled(!state.canWrite)
             }
@@ -24,7 +24,7 @@ struct MenuContent: View {
             }
             .disabled(!state.canWrite)
             Menu("Switch workstream") {
-                ForEach(state.config.workstreams, id: \.self) { workstream in
+                ForEach((state.config.workstreams ?? []), id: \.self) { workstream in
                     Button(workstream) {
                         state.pendingSwitchWorkstream = workstream
                         open("stop")

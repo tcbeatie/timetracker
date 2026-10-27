@@ -59,7 +59,7 @@ private struct EntryEditSheet: View {
             Text("Edit entry — \(entry.date)").font(.headline)
             TextField("Hours", text: $hoursText).textFieldStyle(.roundedBorder)
             Picker("Workstream", selection: $workstream) {
-                ForEach(state.config.workstreams, id: \.self) { Text($0).tag($0) }
+                ForEach((state.config.workstreams ?? []), id: \.self) { Text($0).tag($0) }
             }
             Picker("Phase", selection: $phase) {
                 ForEach(0...3, id: \.self) { Text("Phase \($0)").tag($0) }

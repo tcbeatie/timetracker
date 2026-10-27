@@ -64,9 +64,29 @@ final class ModelsTests: XCTestCase {
 
     func testConfigDefaults() {
         let c = Config.default
-        XCTAssertEqual(c.workstreams.count, 7)
-        XCTAssertEqual(c.workstreams.first, "Architecture & design")
+        XCTAssertEqual(c.workstreams?.count, 7)
+        XCTAssertEqual(c.workstreams?.first, "Architecture & design")
         XCTAssertEqual(c.currentPhase, 0)
         XCTAssertEqual(c.hourlyRate, 275)
+    }
+
+    func testAMIConfigDecodesWithoutRateOrWorkstreams() throws {
+        let c = try JSONCoding.decoder().decode(Config.self, from: Data(Fixtures.amiConfig.utf8))
+        XCTAssertEqual(c.projectName, "AMI")
+        XCTAssertNil(c.hourlyRate)
+        XCTAssertNil(c.workstreams)
+        XCTAssertEqual(c.currentPhase, 0)
+    }
+
+    func testRealFareAuditConfigStillDecodes() throws {
+        let c = try JSONCoding.decoder().decode(Config.self, from: Data(Fixtures.fareAuditConfig.utf8))
+        XCTAssertEqual(c.workstreams?.count, 7)
+        XCTAssertEqual(c.hourlyRate, 275)
+    }
+
+    func testFareAuditEntriesFixtureDecodes() throws {
+        let e = try JSONCoding.decoder().decode([TimeEntry].self, from: Data(Fixtures.fareAuditEntries.utf8))
+        XCTAssertEqual(e.count, 1)
+        XCTAssertEqual(e[0].note, "fixture")
     }
 }

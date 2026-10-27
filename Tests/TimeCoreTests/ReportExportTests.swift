@@ -89,4 +89,15 @@ final class ReportExportTests: XCTestCase {
         XCTAssertEqual(ReportHTML.monthTitle("2026-08"), "August 2026")
         XCTAssertEqual(ReportHTML.monthTitle("2025-12"), "December 2025")
     }
+
+    func testNoRateShowsHoursOnly() {
+        var config = Config.default
+        config.hourlyRate = nil
+        let rollup = Rollups.rollup(month: "2026-08", entries: [entry("2026-08-03", 4, phase: 1)])
+        let html = ReportHTML.html(for: rollup, config: config)
+        XCTAssertTrue(html.contains("4.0"))
+        XCTAssertTrue(html.contains("Hourly hours"))
+        XCTAssertFalse(html.contains("$"))
+        XCTAssertFalse(html.contains("Amount due"))
+    }
 }

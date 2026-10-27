@@ -2,12 +2,20 @@ import Foundation
 
 public enum StoreError: Error, LocalizedError {
     case corruptFile(URL, underlying: Error)
+    case missingConfig(URL)
+
+    public var isMissingConfig: Bool {
+        if case .missingConfig = self { return true }
+        return false
+    }
 
     public var errorDescription: String? {
         switch self {
         case .corruptFile(let url, let underlying):
             return "\(url.lastPathComponent) is not valid JSON (\(underlying.localizedDescription)). "
                 + "Fix or remove the file, then relaunch."
+        case .missingConfig(let url):
+            return "\(url.lastPathComponent) is missing. Create it (see the design doc), then relaunch."
         }
     }
 }
@@ -31,9 +39,10 @@ public final class Store {
     }
 
     public func loadConfig() throws -> Config {
-        if let config = try load(Config.self, from: configURL) { return config }
-        try atomicWrite(Config.default, to: configURL)
-        return .default
+        guard let config = try load(Config.self, from: configURL) else {
+            throw StoreError.missingConfig(configURL)
+        }
+        return config
     }
 
     public func saveConfig(_ config: Config) throws {

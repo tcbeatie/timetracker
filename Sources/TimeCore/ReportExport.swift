@@ -39,11 +39,13 @@ public enum ReportHTML {
             body += "<td class=\"num\">\(CSVExport.formatHours(rollup.fixedFeeHours))</td></tr>"
         }
         if rollup.hourlyHours > 0 {
-            let amount = Rollups.round2(rollup.hourlyHours * config.hourlyRate)
             body += "<tr><td>Hourly hours (Phases 1–3)</td>"
             body += "<td class=\"num\">\(CSVExport.formatHours(rollup.hourlyHours))</td></tr>"
-            body += "<tr><td>Amount due at \(money(config.hourlyRate))/hour</td>"
-            body += "<td class=\"num\">\(money(amount))</td></tr>"
+            if let rate = config.hourlyRate {
+                let amount = Rollups.round2(rollup.hourlyHours * rate)
+                body += "<tr><td>Amount due at \(money(rate))/hour</td>"
+                body += "<td class=\"num\">\(money(amount))</td></tr>"
+            }
         }
         body += "<tr class=\"total\"><td>Total hours</td>"
         body += "<td class=\"num\">\(CSVExport.formatHours(rollup.totalHours))</td></tr>"

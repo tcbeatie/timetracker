@@ -42,15 +42,16 @@ public struct TimeEntry: Codable, Identifiable, Equatable {
 }
 
 public struct Config: Codable, Equatable {
-    public var workstreams: [String]
+    public var workstreams: [String]?
     public var currentPhase: Int
-    public var hourlyRate: Double
+    /// Optional. When unset, reports show hours only and no amounts.
+    public var hourlyRate: Double?
     /// Optional. Prefixes the report title, e.g. "Acme Time Report — August 2026".
     public var projectName: String?
     /// Optional. Rendered as the report's byline; omitted entirely when unset.
     public var preparedBy: String?
 
-    public init(workstreams: [String], currentPhase: Int, hourlyRate: Double,
+    public init(workstreams: [String]? = nil, currentPhase: Int, hourlyRate: Double? = nil,
                 projectName: String? = nil, preparedBy: String? = nil) {
         self.workstreams = workstreams
         self.currentPhase = currentPhase

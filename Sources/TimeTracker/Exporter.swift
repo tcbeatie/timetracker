@@ -44,8 +44,10 @@ enum Exporter {
     /// overwriting any previous export for that month (per spec).
     @MainActor
     static func exportMonth(_ month: String, client: Client) async throws -> [URL] {
-        guard let config = client.config else {
-            throw TrackerError.clientUnavailable("\(client.displayName): config.json is missing.")
+        // A client with a load error has empty entries; exporting would overwrite good files.
+        guard client.canWrite, let config = client.config else {
+            throw TrackerError.clientUnavailable(
+                "\(client.displayName): \(client.error ?? "config.json is missing.")")
         }
         let rollup = Rollups.rollup(month: month, entries: client.entries)
         let directory = URL(fileURLWithPath: client.path)

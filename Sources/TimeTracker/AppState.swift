@@ -74,8 +74,10 @@ final class AppState: ObservableObject {
     /// the true state (entry logged, no timer) alongside the error.
     @discardableResult
     func switchWorkstream(to workstream: String, end: Date, note: String) -> Bool {
-        pendingSwitchWorkstream = nil
-        return perform { try tracker.switchWorkstream(to: workstream, end: end, note: note) }
+        let saved = perform { try tracker.switchWorkstream(to: workstream, end: end, note: note) }
+        // Keep the switch intent if the stop failed and the timer is still running.
+        if saved || tracker.running == nil { pendingSwitchWorkstream = nil }
+        return saved
     }
 
     func discardTimer() {

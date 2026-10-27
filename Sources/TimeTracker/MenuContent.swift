@@ -91,7 +91,7 @@ struct MenuContent: View {
                                              client: defaultClient)
                 }
             }
-            .disabled(defaultClient.config == nil)
+            .disabled(!defaultClient.canWrite)
         }
 
         Divider()

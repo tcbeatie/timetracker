@@ -50,7 +50,7 @@ binds that logic to UI. Splitting them like this is what lets
 
 ## Build & install
 
-    Scripts/make-app.sh        # builds and installs ~/Applications/TimeTracker.app
+    Scripts/make-app.sh        # builds and installs ~/Applications/FareAudit TimeTracker.app
 
 Open the app once from Finder (right-click → Open, since it is ad-hoc signed
 rather than notarized, so macOS Gatekeeper will otherwise refuse to open it),
@@ -70,11 +70,11 @@ folder next to wherever you keep this project:
 | File            | Contents                                              |
 |------------------|--------------------------------------------------------|
 | `entries.json`   | every logged time entry (date, hours, phase, workstream, note) |
-| `config.json`    | the list of workstreams, the current phase, and the hourly rate |
+| `config.json`    | the list of workstreams, the current phase, the hourly rate, and optional `projectName` / `preparedBy` for the report title and byline |
 | `running.json`   | the in-flight timer, if one is currently running       |
 
-Monthly exports are written alongside them as `Time-YYYY-MM.csv` and
-`Time-YYYY-MM.pdf`. The app creates the folder automatically on first run —
+Monthly exports are written alongside them as `FareAudit-Time-YYYY-MM.csv`
+and `FareAudit-Time-YYYY-MM.pdf`. The app creates the folder automatically on first run —
 you don't need to create it by hand.
 
 See `Sources/TimeTracker/AppPaths.swift` for exactly how the data directory
@@ -83,12 +83,22 @@ and falls back to the first one for a fresh setup. Adjust those candidates
 to match your own folder layout if you're reusing this app for a different
 project.
 
+## In progress: multiple engagements
+
+The `multi-engagement` branch is extending the app to track several clients
+in parallel from one menu: one data folder per client, a shared workstream
+list, per-client phases/rate/currency, and a menu that defaults to the most
+recently used client. See
+[`docs/superpowers/specs/2026-10-27-multi-engagement-design.md`](docs/superpowers/specs/2026-10-27-multi-engagement-design.md).
+The sections above describe the app as it works today; they'll be rewritten
+when that work lands.
+
 ## Installing on another Mac
 
 If both Macs are the same architecture (e.g. both Intel, or both Apple
 Silicon), a build made on one runs unmodified on the other:
 
-1. **Copy the built app** — copy `~/Applications/TimeTracker.app` over via
+1. **Copy the built app** — copy `~/Applications/FareAudit TimeTracker.app` over via
    AirDrop or USB, then right-click → "Open" on first launch (same
    Gatekeeper prompt as above), or
 2. **Clone and rebuild** — clone this repo on the second Mac and run

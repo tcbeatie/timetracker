@@ -6,50 +6,92 @@ struct MenuContent: View {
     @EnvironmentObject var state: AppState
     @Environment(\.openWindow) private var openWindow
 
+    private var tracker: Tracker { state.tracker }
+
     var body: some View {
-        if let error = state.storeError {
-            Text("⚠️ Data file problem — writes disabled")
+        let defaultClient = tracker.defaultClient
+        let canWrite = state.canWrite(defaultClient)
+
+        if let error = tracker.globalError {
+            Text("⚠️ Registry problem — writes disabled")
             Text(error)
         }
+        ForEach(tracker.clients.filter { $0.error != nil }) { client in
+            Text("⚠️ \(client.displayName): \(client.error ?? "")")
+        }
+        ForEach(tracker.legacyTimerWarnings, id: \.self) { Text("⚠️ \($0)") }
+        if let error = state.lastError { Text("⚠️ \(error)") }
+        if tracker.clients.isEmpty && tracker.globalError == nil {
+            Text("No clients registered. Add client folders to "
+                 + "\(AppPaths.supportDirectory.path)/registry.json, then relaunch.")
+        }
 
-        if state.running == nil {
-            ForEach((state.config.workstreams ?? []), id: \.self) { workstream in
-                Button("Start: \(workstream)") { state.startTimer(workstream: workstream) }
-                    .disabled(!state.canWrite)
+        if let defaultClient, state.running == nil {
+            Text("Client: \(defaultClient.displayName)")
+            ForEach(tracker.workstreams, id: \.self) { workstream in
+                Button("Start: \(workstream)") {
+                    state.startTimer(workstream: workstream, clientPath: defaultClient.path)
+                }
+                .disabled(!canWrite)
             }
-        } else {
+            if tracker.clients.count > 1 {
+                Menu("Start other client") {
+                    ForEach(tracker.clients.filter { $0.path != defaultClient.path }) { client in
+                        if state.canWrite(client) {
+                            Menu(client.displayName) {
+                                ForEach(tracker.workstreams, id: \.self) { workstream in
+                                    Button(workstream) {
+                                        state.startTimer(workstream: workstream,
+                                                         clientPath: client.path)
+                                    }
+                                }
+                            }
+                        } else {
+                            Button("\(client.displayName) — \(client.error ?? "unavailable")") {}
+                                .disabled(true)
+                        }
+                    }
+                }
+            }
+        } else if state.running != nil {
             Button("Stop…") {
                 state.pendingSwitchWorkstream = nil
                 open("stop")
             }
-            .disabled(!state.canWrite)
+            .disabled(tracker.globalError != nil)
             Menu("Switch workstream") {
-                ForEach((state.config.workstreams ?? []), id: \.self) { workstream in
+                ForEach(tracker.workstreams, id: \.self) { workstream in
                     Button(workstream) {
                         state.pendingSwitchWorkstream = workstream
                         open("stop")
                     }
                 }
             }
-            .disabled(!state.canWrite)
+            .disabled(tracker.globalError != nil)
             Button("Discard timer") { state.discardTimer() }
         }
 
         Divider()
-        Text(state.monthToDateLabel)
-        Divider()
+        if let label = state.monthToDateLabel {
+            Text(label)
+            Divider()
+        }
 
         Button("Add manual entry…") { open("manual") }
-            .disabled(!state.canWrite)
+            .disabled(tracker.globalError != nil || !tracker.clients.contains(where: \.canWrite))
         Button("View entries…") { open("entries") }
-        Menu("Export") {
-            Button("Current month (\(state.currentMonth))") {
-                Exporter.exportAndReveal(state.currentMonth, state: state)
+            .disabled(defaultClient == nil)
+        if let defaultClient {
+            Menu("Export \(defaultClient.displayName)") {
+                Button("Current month (\(state.currentMonth))") {
+                    Exporter.exportAndReveal(state.currentMonth, client: defaultClient)
+                }
+                Button("Previous month (\(Rollups.previousMonth(of: state.currentMonth)))") {
+                    Exporter.exportAndReveal(Rollups.previousMonth(of: state.currentMonth),
+                                             client: defaultClient)
+                }
             }
-            Button("Previous month (\(Rollups.previousMonth(of: state.currentMonth)))") {
-                Exporter.exportAndReveal(Rollups.previousMonth(of: state.currentMonth),
-                                         state: state)
-            }
+            .disabled(defaultClient.config == nil)
         }
 
         Divider()

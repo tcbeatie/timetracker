@@ -28,7 +28,7 @@ struct TimeTrackerApp: App {
         }
         .windowResizability(.contentSize)
 
-        Window("FareAudit Entries", id: "entries") {
+        Window("Entries", id: "entries") {
             EntriesView().environmentObject(state)
         }
     }

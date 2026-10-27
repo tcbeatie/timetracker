@@ -10,7 +10,7 @@ struct StopTimerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let running = state.running {
-                Text("Stop timer — \(running.workstream)").font(.headline)
+                Text("Stop timer — \(state.runningClientName ?? "") / \(running.workstream)").font(.headline)
                 LabeledContent("Started",
                     value: running.start.formatted(date: .abbreviated, time: .shortened))
                 if TimerGuard.isOverGuard(start: running.start, now: Date()) {
@@ -22,9 +22,8 @@ struct StopTimerView: View {
                 DatePicker("End", selection: $end, in: running.start...Date())
                 TextField("Note", text: $note, prompt: Text("What did you work on?"))
                     .textFieldStyle(.roundedBorder)
-                if let storeError = state.storeError {
-                    Text("Could not save: \(storeError)")
-                        .font(.callout).foregroundStyle(.red)
+                if let lastError = state.lastError {
+                    Text(lastError).font(.callout).foregroundStyle(.red)
                 }
                 HStack {
                     Button("Cancel") {
@@ -33,19 +32,24 @@ struct StopTimerView: View {
                     }
                     Spacer()
                     Button(state.pendingSwitchWorkstream == nil ? "Save entry" : "Save & switch") {
-                        let next = state.pendingSwitchWorkstream
-                        state.stopTimer(end: end, note: note)
-                        guard state.storeError == nil else { return }
-                        state.pendingSwitchWorkstream = nil
-                        if let next { state.startTimer(workstream: next) }
+                        let saved: Bool
+                        if let next = state.pendingSwitchWorkstream {
+                            saved = state.switchWorkstream(to: next, end: end, note: note)
+                        } else {
+                            saved = state.stopTimer(end: end, note: note)
+                        }
+                        guard saved else { return }
                         note = ""
                         dismiss()
                     }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!state.canWrite)
+                    .disabled(state.tracker.globalError != nil)
                 }
             } else {
                 Text("No timer running.")
+                if let lastError = state.lastError {
+                    Text(lastError).font(.callout).foregroundStyle(.red)
+                }
                 Button("Close") { dismiss() }
             }
         }
@@ -53,6 +57,7 @@ struct StopTimerView: View {
         .frame(width: 380)
         .onAppear {
             note = ""
+            state.lastError = nil
             if let running = state.running {
                 end = TimerGuard.suggestedEnd(start: running.start, now: Date())
             }

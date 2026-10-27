@@ -1,10 +1,21 @@
 import Foundation
 
 enum AppPaths {
-    /// Spec: data lives in the FareAudit project folder, next to the engagement
-    /// docs. The project sits at different paths on Ted's two Macs, so use the
-    /// first candidate that exists (falling back to the first for a fresh setup).
-    static let dataDirectory: URL = {
+    /// Registry and the single running timer live here. `TIMETRACKER_SUPPORT_DIR`
+    /// overrides it so tests and manual checks never touch real data.
+    static let supportDirectory: URL = {
+        if let override = ProcessInfo.processInfo.environment["TIMETRACKER_SUPPORT_DIR"],
+           !override.isEmpty {
+            return URL(fileURLWithPath: override)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/TimeTracker")
+    }()
+
+    /// Folder first registered when there is no registry yet. The project sits at
+    /// different paths on different Macs, so use the first candidate that exists
+    /// (falling back to the first for a fresh setup).
+    static let legacyFolder: URL = {
         let home = FileManager.default.homeDirectoryForCurrentUser
         let candidates = [
             home.appendingPathComponent("Projects/LaunchBridge/FareAudit"),

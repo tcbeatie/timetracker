@@ -177,7 +177,7 @@ final class TrackerTests: XCTestCase {
 
         try t.start(workstream: "Admin", clientPath: ami, now: t0)
         XCTAssertEqual(t.running, RunningTimer(start: t0, phase: 0, workstream: "Admin", engagementPath: ami))
-        XCTAssertEqual(ControlStore(directory: controlDir).loadRunningTimer(), t.running)
+        XCTAssertEqual(try ControlStore(directory: controlDir).loadRunningTimer(), t.running)
         XCTAssertEqual(try savedRegistry()?.lastUsedPath, ami)
         XCTAssertEqual(t.defaultClient?.path, ami)
 
@@ -293,8 +293,8 @@ final class TrackerTests: XCTestCase {
             guard case TrackerError.writeFailed = error else { return XCTFail("wrong error \(error)") }
         }
         XCTAssertEqual(t.running?.engagementPath, fa)
-        XCTAssertEqual(ControlStore(directory: controlDir).loadRunningTimer(), t.running)
-        XCTAssertNotNil(t.client(fa)?.error)
+        XCTAssertEqual(try ControlStore(directory: controlDir).loadRunningTimer(), t.running)
+        XCTAssertEqual(t.client(fa)?.error?.hasSuffix(" Relaunch to retry."), true)
         XCTAssertEqual(t.client(fa)?.canWrite, false)
         XCTAssertEqual(t.client(fa)?.entries.count, 1)
         XCTAssertTrue(t.client(ami)?.canWrite ?? false)
@@ -388,5 +388,62 @@ final class TrackerTests: XCTestCase {
         XCTAssertEqual(t.client(fa)?.entries, [])
         XCTAssertFalse(fm.fileExists(atPath: ami + "/entries.json"))
         XCTAssertEqual(try savedRegistry()?.lastUsedPath, ami)
+    }
+
+    func testWritesRefusedWhenClientFolderMovedAway() throws {
+        try makeClients()
+        try register([fa, ami])
+        let t = tracker()
+        try t.start(workstream: "Admin", clientPath: fa, now: t0)
+
+        // Both project folders are renamed while the app runs.
+        try fm.moveItem(at: root.appendingPathComponent("21materials"),
+                        to: root.appendingPathComponent("21materials-moved"))
+        try fm.moveItem(at: root.appendingPathComponent("FareAudit"),
+                        to: root.appendingPathComponent("FareAudit-moved"))
+
+        XCTAssertThrowsError(try t.addManualEntry(clientPath: ami, date: "2026-10-27", hours: 1,
+                                                  workstream: "Admin", note: "", today: "2026-10-27"))
+        XCTAssertEqual(t.client(ami)?.error, "Folder not found")
+        XCTAssertFalse(fm.fileExists(atPath: ami))
+
+        XCTAssertThrowsError(try t.stop(end: t0.addingTimeInterval(3600), note: ""))
+        XCTAssertEqual(t.client(fa)?.error, "Folder not found")
+        XCTAssertFalse(fm.fileExists(atPath: fa))
+        XCTAssertEqual(t.running?.engagementPath, fa)
+        XCTAssertEqual(try ControlStore(directory: controlDir).loadRunningTimer(), t.running)
+    }
+
+    func testCorruptRunningTimerBlocksStartAndIsLeftUntouched() throws {
+        try makeClients()
+        try register([fa, ami])
+        try write("garbage", "running.json", in: controlDir.path)
+        let t = tracker()
+
+        XCTAssertNil(t.running)
+        let warning = try XCTUnwrap(t.timerFileError)
+        XCTAssertTrue(warning.contains(runningFile.path))
+        XCTAssertThrowsError(try t.start(workstream: "Admin", clientPath: fa, now: t0))
+        t.discard()
+        XCTAssertNil(t.running)
+        XCTAssertEqual(try String(contentsOf: runningFile), "garbage")
+
+        // Other writes still work.
+        try t.addManualEntry(clientPath: ami, date: "2026-10-27", hours: 1,
+                             workstream: "Admin", note: "", today: "2026-10-27")
+        XCTAssertEqual(try entriesOnDisk(ami).count, 1)
+    }
+
+    func testUpdateAndDeleteThrowWhenEntryNotInClient() throws {
+        try makeClients()
+        try register([fa, ami])
+        let t = tracker()
+        let stranger = TimeEntry(date: "2026-10-01", hours: 1, phase: 0, workstream: "Admin", note: "")
+
+        XCTAssertThrowsError(try t.updateEntry(stranger, clientPath: fa))
+        XCTAssertThrowsError(try t.deleteEntry(id: stranger.id, clientPath: fa))
+        XCTAssertEqual(try entriesOnDisk(fa).count, 1)
+        XCTAssertEqual(t.client(fa)?.entries.count, 1)
+        XCTAssertTrue(t.client(fa)?.canWrite ?? false)   // a bad id is not a client problem
     }
 }

@@ -24,6 +24,7 @@ public enum TrackerError: LocalizedError {
     case timerAlreadyRunning
     case noTimer
     case writeFailed(String)
+    case entryNotFound(String)
 
     public var errorDescription: String? {
         switch self {
@@ -31,6 +32,7 @@ public enum TrackerError: LocalizedError {
         case .timerAlreadyRunning: return "A timer is already running. Stop it first."
         case .noTimer: return "No timer is running."
         case .writeFailed(let message): return "Could not save: \(message)"
+        case .entryNotFound(let client): return "\(client): that entry no longer exists."
         }
     }
 }
@@ -44,6 +46,8 @@ public final class Tracker {
     public private(set) var globalError: String?
     /// One line per folder holding a pre-registry running.json (left untouched).
     public private(set) var legacyTimerWarnings: [String] = []
+    /// Corrupt or unreadable global running.json: left untouched and starting is refused.
+    public private(set) var timerFileError: String?
 
     /// The shared workstream list; saved to registry.json on change.
     public var workstreams: [String] {
@@ -62,7 +66,12 @@ public final class Tracker {
                 makeStore: @escaping (URL) -> Store = Store.init(directory:)) {
         self.control = control
         self.makeStore = makeStore
-        running = control.loadRunningTimer()
+        do {
+            running = try control.loadRunningTimer()
+        } catch {
+            timerFileError = "\(control.runningTimerPath): \(error.localizedDescription) "
+                + "Starting a timer is disabled."
+        }
         do {
             if let saved = try control.loadRegistry() {
                 registry = saved
@@ -102,6 +111,7 @@ public final class Tracker {
 
     public func start(workstream: String, clientPath: String, now: Date) throws {
         try refuseIfGlobalError()
+        if let timerFileError { throw TrackerError.writeFailed(timerFileError) }
         guard running == nil else { throw TrackerError.timerAlreadyRunning }
         let target = try writableClient(clientPath)
         let timer = RunningTimer(start: now, phase: target.config!.currentPhase,
@@ -140,9 +150,9 @@ public final class Tracker {
         try start(workstream: workstream, clientPath: path, now: end)
     }
 
-    /// Ignored while the registry is corrupt (all writes refused).
+    /// Ignored while the registry or running.json is corrupt (never touched then).
     public func discard() {
-        guard globalError == nil else { return }
+        guard globalError == nil, timerFileError == nil else { return }
         control.clearRunningTimer()
         running = nil
     }
@@ -165,12 +175,18 @@ public final class Tracker {
     public func updateEntry(_ entry: TimeEntry, clientPath: String) throws {
         try refuseIfGlobalError()
         let target = try writableClient(clientPath)
+        guard target.entries.contains(where: { $0.id == entry.id }) else {
+            throw TrackerError.entryNotFound(target.displayName)
+        }
         try persist(target.entries.map { $0.id == entry.id ? entry : $0 }, to: target)
     }
 
     public func deleteEntry(id: UUID, clientPath: String) throws {
         try refuseIfGlobalError()
         let target = try writableClient(clientPath)
+        guard target.entries.contains(where: { $0.id == id }) else {
+            throw TrackerError.entryNotFound(target.displayName)
+        }
         try persist(target.entries.filter { $0.id != id }, to: target)
     }
 
@@ -189,9 +205,7 @@ public final class Tracker {
 
     /// Loads one folder in isolation: any failure lands in `error`, never thrown.
     private func loadClient(_ path: String) -> Client {
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory),
-              isDirectory.boolValue else {
+        guard folderExists(path) else {
             return Client(path: path, config: nil, entries: [], error: "Folder not found")
         }
         let store = store(path)
@@ -203,6 +217,12 @@ public final class Tracker {
             client.error = error.localizedDescription
         }
         return client
+    }
+
+    private func folderExists(_ path: String) -> Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory)
+            && isDirectory.boolValue
     }
 
     private func writableClient(_ path: String) throws -> Client {
@@ -222,13 +242,18 @@ public final class Tracker {
     }
 
     /// Saves to the client's own folder. On failure the client is put in error and
-    /// in-memory entries are left as they were on disk.
+    /// in-memory entries are left as they were on disk. A folder moved or renamed
+    /// while the app runs is never recreated.
     private func persist(_ entries: [TimeEntry], to target: Client) throws {
         let index = clients.firstIndex { $0.path == target.path }
+        guard folderExists(target.path) else {
+            if let index { clients[index].error = "Folder not found" }
+            throw TrackerError.clientUnavailable("\(target.displayName): Folder not found")
+        }
         do {
             try store(target.path).saveEntries(entries)
         } catch {
-            if let index { clients[index].error = error.localizedDescription }
+            if let index { clients[index].error = error.localizedDescription + " Relaunch to retry." }
             throw TrackerError.writeFailed(error.localizedDescription)
         }
         if let index { clients[index].entries = entries }

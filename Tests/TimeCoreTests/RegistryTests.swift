@@ -46,10 +46,25 @@ final class RegistryTests: XCTestCase {
         XCTAssertEqual(r.uniquePaths, ["/a/b/timetracking"])
     }
 
+    func testNormalizeExpandsTilde() {
+        let home = ("~" as NSString).expandingTildeInPath
+        XCTAssertEqual(Registry.normalize("~/Projects/21materials/timetracking/"),
+                       home + "/Projects/21materials/timetracking")
+    }
+
+    func testRegistryFileHasUnescapedSlashes() throws {
+        let cs = ControlStore(directory: dir)
+        try cs.saveRegistry(Registry(engagements: [.init(path: "/a/b/timetracking")],
+                                     lastUsedPath: "/a/b/timetracking", workstreams: ["Partner/client calls"]))
+        let text = try String(contentsOf: dir.appendingPathComponent("registry.json"))
+        XCTAssertTrue(text.contains("\"/a/b/timetracking\""))
+        XCTAssertFalse(text.contains("\\/"))
+    }
+
     func testControlStoreRoundTripsRegistryAndTimer() throws {
         let cs = ControlStore(directory: dir.appendingPathComponent("control"))
         XCTAssertNil(try cs.loadRegistry())
-        XCTAssertNil(cs.loadRunningTimer())
+        XCTAssertNil(try cs.loadRunningTimer())
 
         let r = Registry(engagements: [.init(path: "/a/b")], lastUsedPath: "/a/b", workstreams: ["Admin"])
         try cs.saveRegistry(r)
@@ -58,9 +73,9 @@ final class RegistryTests: XCTestCase {
         let t = RunningTimer(start: Date(timeIntervalSince1970: 1_700_000_000), phase: 1,
                              workstream: "Admin", engagementPath: "/a/b")
         try cs.saveRunningTimer(t)
-        XCTAssertEqual(cs.loadRunningTimer(), t)
+        XCTAssertEqual(try cs.loadRunningTimer(), t)
         cs.clearRunningTimer()
-        XCTAssertNil(cs.loadRunningTimer())
+        XCTAssertNil(try cs.loadRunningTimer())
     }
 
     func testCorruptRegistryThrows() throws {

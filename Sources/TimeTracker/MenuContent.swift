@@ -11,6 +11,7 @@ struct MenuContent: View {
     var body: some View {
         let defaultClient = tracker.defaultClient
         let canWrite = state.canWrite(defaultClient)
+        let canStart = tracker.timerFileError == nil
 
         if let error = tracker.globalError {
             Text("⚠️ Registry problem — writes disabled")
@@ -20,6 +21,7 @@ struct MenuContent: View {
             Text("⚠️ \(client.displayName): \(client.error ?? "")")
         }
         ForEach(tracker.legacyTimerWarnings, id: \.self) { Text("⚠️ \($0)") }
+        if let error = tracker.timerFileError { Text("⚠️ \(error)") }
         if let error = state.lastError { Text("⚠️ \(error)") }
         if tracker.clients.isEmpty && tracker.globalError == nil {
             Text("No clients registered. Add client folders to "
@@ -32,7 +34,7 @@ struct MenuContent: View {
                 Button("Start: \(workstream)") {
                     state.startTimer(workstream: workstream, clientPath: defaultClient.path)
                 }
-                .disabled(!canWrite)
+                .disabled(!canWrite || !canStart)
             }
             if tracker.clients.count > 1 {
                 Menu("Start other client") {
@@ -52,6 +54,7 @@ struct MenuContent: View {
                         }
                     }
                 }
+                .disabled(!canStart)
             }
         } else if state.running != nil {
             Button("Stop…") {
@@ -69,6 +72,7 @@ struct MenuContent: View {
             }
             .disabled(tracker.globalError != nil)
             Button("Discard timer") { state.discardTimer() }
+                .disabled(tracker.globalError != nil)
         }
 
         Divider()

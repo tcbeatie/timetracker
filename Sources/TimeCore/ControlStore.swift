@@ -16,15 +16,20 @@ public final class ControlStore {
         try loadJSON(Registry.self, from: registryURL)
     }
 
+    /// Slashes left unescaped so Ted can read and hand-edit the folder paths.
     public func saveRegistry(_ registry: Registry) throws {
-        try atomicWriteJSON(registry, to: registryURL)
+        let encoder = JSONCoding.encoder()
+        encoder.outputFormatting.insert(.withoutEscapingSlashes)
+        try atomicWriteJSON(registry, to: registryURL, encoder: encoder)
     }
 
-    /// Nil on missing or corrupt file: losing an in-flight timer's metadata is
-    /// not worth blocking the app over, unlike corrupt billing records.
-    public func loadRunningTimer() -> RunningTimer? {
-        readRunningTimer(at: runningURL)
+    /// Nil when absent; throws `StoreError.corruptFile` when present but invalid,
+    /// so a corrupt timer is never silently replaced by the next start.
+    public func loadRunningTimer() throws -> RunningTimer? {
+        try loadJSON(RunningTimer.self, from: runningURL)
     }
+
+    public var runningTimerPath: String { runningURL.path }
 
     public func saveRunningTimer(_ timer: RunningTimer) throws {
         try atomicWriteJSON(timer, to: runningURL)

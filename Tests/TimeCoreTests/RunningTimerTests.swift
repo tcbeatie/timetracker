@@ -18,19 +18,21 @@ final class RunningTimerTests: XCTestCase {
     }
 
     func testRunningTimerRoundTripAndClear() throws {
-        XCTAssertNil(control.loadRunningTimer())
+        XCTAssertNil(try control.loadRunningTimer())
         let t = RunningTimer(start: Date(timeIntervalSince1970: 1_700_000_000),
                              phase: 1, workstream: "Build (hands-on)", engagementPath: "/a/b")
         try control.saveRunningTimer(t)
-        XCTAssertEqual(control.loadRunningTimer(), t)
+        XCTAssertEqual(try control.loadRunningTimer(), t)
         control.clearRunningTimer()
-        XCTAssertNil(control.loadRunningTimer())
+        XCTAssertNil(try control.loadRunningTimer())
     }
 
-    func testCorruptRunningFileReturnsNil() throws {
+    func testCorruptGlobalRunningFileThrowsAndLegacyReturnsNil() throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try Data("garbage".utf8).write(to: dir.appendingPathComponent("running.json"))
-        XCTAssertNil(control.loadRunningTimer())
+        XCTAssertThrowsError(try control.loadRunningTimer()) { error in
+            guard case StoreError.corruptFile = error else { return XCTFail("wrong error \(error)") }
+        }
         XCTAssertNil(store.legacyRunningTimer())
     }
 

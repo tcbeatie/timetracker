@@ -1,9 +1,17 @@
 import SwiftUI
 import TimeCore
 
+/// The entry being edited and the client it was opened from, captured once so a
+/// change of default client while the sheet is open cannot redirect the save.
+private struct EditTarget: Identifiable {
+    let entry: TimeEntry
+    let clientPath: String
+    var id: UUID { entry.id }
+}
+
 struct EntriesView: View {
     @EnvironmentObject var state: AppState
-    @State private var editing: TimeEntry?
+    @State private var editing: EditTarget?
 
     var body: some View {
         let client = state.tracker.defaultClient
@@ -33,7 +41,9 @@ struct EntriesView: View {
                         Text(entry.workstream).frame(width: 150, alignment: .leading)
                         Text(entry.note).lineLimit(1).foregroundStyle(.secondary)
                         Spacer()
-                        Button("Edit") { editing = entry }
+                        Button("Edit") {
+                            if let client { editing = EditTarget(entry: entry, clientPath: client.path) }
+                        }
                         Button("Delete", role: .destructive) {
                             if let client { state.deleteEntry(id: entry.id, clientPath: client.path) }
                         }
@@ -45,8 +55,9 @@ struct EntriesView: View {
         .padding(16)
         .frame(minWidth: 640, minHeight: 400)
         .navigationTitle("\(client?.displayName ?? "") Entries")
-        .sheet(item: $editing) { entry in
-            EntryEditSheet(entry: entry, clientPath: client?.path ?? "").environmentObject(state)
+        .sheet(item: $editing) { target in
+            EntryEditSheet(entry: target.entry, clientPath: target.clientPath)
+                .environmentObject(state)
         }
     }
 }

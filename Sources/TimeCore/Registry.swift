@@ -12,7 +12,7 @@ public struct RegisteredFolder: Codable, Equatable {
 public struct Registry: Codable, Equatable {
     public var engagements: [RegisteredFolder]
     public var lastUsedPath: String?
-    /// Workstream names offered for engagements whose config.json defines none.
+    /// The one shared workstream list offered for every client.
     public var workstreams: [String]
 
     public init(engagements: [RegisteredFolder], lastUsedPath: String?, workstreams: [String]) {
@@ -21,9 +21,9 @@ public struct Registry: Codable, Equatable {
         self.workstreams = workstreams
     }
 
-    /// Standardized absolute path with no trailing slash.
+    /// Standardized absolute path with `~` expanded and no trailing slash.
     public static func normalize(_ path: String) -> String {
-        URL(fileURLWithPath: path).standardizedFileURL.path
+        URL(fileURLWithPath: (path as NSString).expandingTildeInPath).standardizedFileURL.path
     }
 
     /// Normalized, de-duplicated, in file order.

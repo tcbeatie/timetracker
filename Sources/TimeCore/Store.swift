@@ -69,9 +69,10 @@ func loadJSON<T: Decodable>(_ type: T.Type, from url: URL) throws -> T? {
     }
 }
 
-func atomicWriteJSON<T: Encodable>(_ value: T, to url: URL) throws {
+func atomicWriteJSON<T: Encodable>(_ value: T, to url: URL,
+                                   encoder: JSONEncoder = JSONCoding.encoder()) throws {
     try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                             withIntermediateDirectories: true)
-    let data = try JSONCoding.encoder().encode(value)
+    let data = try encoder.encode(value)
     try data.write(to: url, options: .atomic)
 }

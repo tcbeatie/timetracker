@@ -70,7 +70,7 @@ All data is plain JSON, stored **outside of git**. Each client has its own
 | File            | Contents                                              |
 |------------------|--------------------------------------------------------|
 | `entries.json`   | every logged time entry (date, hours, phase, workstream, note) |
-| `config.json`    | the current phase, the hourly rate, and optional `projectName` / `preparedBy` for the report title and byline (a `workstreams` list here only seeds the shared list on first run) |
+| `config.json`    | the current phase, plus optional `hourlyRate` (without it reports show hours only) and `projectName` / `preparedBy` for the report title and byline. A `workstreams` list here is read only when `registry.json` is first created from the FareAudit folder; client folders registered later have their `workstreams` ignored (the menu uses the shared list in `registry.json`) |
 
 Monthly exports are written into the client's folder as
 `<displayName>-Time-YYYY-MM.csv` and `.pdf`, where the display name is the
@@ -106,7 +106,11 @@ folder…" in the menu) remain. See
 
 There is no in-app "add client" yet. To register one:
 
-1. Create `<project>/timetracking/config.json`. For example, AMI (21materials):
+1. Quit the app. It rewrites the whole of `registry.json` when you start or
+   stop a timer or add a manual entry, so an edit made while it runs is
+   silently lost.
+
+2. Create `<project>/timetracking/config.json`. For example, AMI (21materials):
 
    ```json
    {
@@ -124,14 +128,16 @@ There is no in-app "add client" yet. To register one:
    filename) and `currentPhase` matter, and with no `hourlyRate` reports
    show hours only.
 
-2. Add the folder to `engagements` in
-   `~/Library/Application Support/TimeTracker/registry.json`:
+3. Add the folder to `engagements` in
+   `~/Library/Application Support/TimeTracker/registry.json`, as an absolute
+   path (a leading `~` is also expanded):
 
    ```json
    { "path": "/Users/you/Projects/21materials/timetracking" }
    ```
 
-3. Quit and relaunch the app. The client appears under "Start other client".
+4. Launch the app. The client appears under "Start other client" and has its
+   own "Export" submenu.
 
 ## Installing on another Mac
 

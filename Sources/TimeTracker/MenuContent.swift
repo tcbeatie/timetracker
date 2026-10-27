@@ -85,17 +85,17 @@ struct MenuContent: View {
             .disabled(tracker.globalError != nil || !tracker.clients.contains(where: \.canWrite))
         Button("View entries…") { open("entries") }
             .disabled(defaultClient == nil)
-        if let defaultClient {
-            Menu("Export \(defaultClient.displayName)") {
+        ForEach(tracker.clients) { client in
+            Menu("Export \(client.displayName)") {
                 Button("Current month (\(state.currentMonth))") {
-                    Exporter.exportAndReveal(state.currentMonth, client: defaultClient)
+                    Exporter.exportAndReveal(state.currentMonth, client: client)
                 }
                 Button("Previous month (\(Rollups.previousMonth(of: state.currentMonth)))") {
                     Exporter.exportAndReveal(Rollups.previousMonth(of: state.currentMonth),
-                                             client: defaultClient)
+                                             client: client)
                 }
             }
-            .disabled(!defaultClient.canWrite)
+            .disabled(!client.canWrite)
         }
 
         Divider()

@@ -27,14 +27,17 @@ menu bar icon). From its menu you can:
 - **SwiftUI**, run as a `MenuBarExtra` scene.
 - Two targets:
   - `TimeCore` — a plain Swift library with no UI dependencies: the data
-    model (`TimeEntry`, `Config`), JSON persistence (`Store`), timer logic
-    (`RunningTimer`), rounding/validation rules, and CSV/PDF export. This is
-    the part that's unit tested.
+    model (`TimeEntry`, `Config`), per-client JSON persistence (`Store`), the
+    client registry and app-level files (`Registry`, `ControlStore`), timer
+    logic (`RunningTimer`), the multi-client rules (`Tracker`: which client a
+    timer or entry belongs to, error isolation), rounding/validation rules,
+    and CSV/PDF export. This is the part that's unit tested.
   - `TimeTracker` — the executable app target: SwiftUI views (menu content,
-    manual entry form, entries list, stop-timer dialog), app-level state, and
-    file-path resolution.
+    manual entry form, entries list, stop-timer dialog), app-level state (a
+    thin wrapper around `Tracker`), and file-path resolution.
 - `TimeCoreTests` — XCTest unit tests for `TimeCore` (rounding, rollups,
-  CSV/PDF formatting, validation, the running timer).
+  CSV/PDF formatting, validation, the running timer, the registry, and the
+  multi-client rules in `Tracker`).
 
 If you're used to web dev: think of `TimeCore` as a framework-free
 "backend"/business-logic layer, and `TimeTracker` as the "frontend" that
@@ -56,6 +59,11 @@ Open the app once from Finder (right-click → Open, since it is ad-hoc signed
 rather than notarized, so macOS Gatekeeper will otherwise refuse to open it),
 then enable "Launch at Login" from its menu if you want it to start
 automatically.
+
+When upgrading, stop any running timer and quit the old app first. A timer
+left running by a pre-multi-engagement build stays in that client's
+`timetracking/running.json`; the new build never moves or deletes it, only
+shows a menu warning so you can log it as a manual entry.
 
 ## Development
 
@@ -139,9 +147,38 @@ There is no in-app "add client" yet. To register one:
 4. Launch the app. The client appears under "Start other client" and has its
    own "Export" submenu.
 
+### Known gaps carried into Step 2
+
+Found in review of Step 1 and judged safe to defer; none loses or
+misattributes time in normal use:
+
+- `ControlStore.clearRunningTimer` ignores errors. If an entry is saved but
+  `running.json` can't be deleted, the next launch restores the timer and
+  stopping it again would log the time twice. Make it throw and say so.
+- Registry saves after start/stop are best-effort (`try?` in `Tracker`), so a
+  failed write silently loses the last-used client.
+- `switchWorkstream` can half-succeed (entry saved, new timer not started);
+  the menu shows the true state but the message could say so.
+- A timer can be started on a client folder moved away since launch; the stop
+  is then refused (timer kept) with "Folder not found", which doesn't say to
+  relaunch.
+- "This month" shows a client whose `entries.json` can't be read as 0.0h.
+- The export filename rule lives in `Exporter.swift`; move it to `TimeCore`
+  with Step 2's filename work.
+- An unreadable legacy per-folder `running.json` produces no warning (no test).
+- `Registry.normalize` doesn't resolve symlinks, so one folder spelled two ways
+  appears twice.
+- Menu polish: `lastError` stays until the next action, and the Stop window
+  headline reads " / workstream" for a timer with no client.
+
 ## Installing on another Mac
 
-If both Macs are the same architecture (e.g. both Intel, or both Apple
+Log time on one Mac only. `registry.json` and the running timer live in that
+Mac's Application Support folder, so a second Mac running the app against the
+same project folders would keep its own client list and timer and could
+overwrite entries. Other Macs can read the project folders freely.
+
+To move the app to a different Mac, if both are the same architecture (e.g. both Intel, or both Apple
 Silicon), a build made on one runs unmodified on the other:
 
 1. **Copy the built app** — copy `~/Applications/FareAudit TimeTracker.app` over via
@@ -158,7 +195,8 @@ If you're picking this up for the first time:
    types, `TimeEntry` and `Config`, and is the smallest place to understand
    what a "time entry" actually is.
 2. Then look at `Store.swift` (how entries get read from/written to JSON) and
-   `RunningTimer.swift` (how the start/stop timer works).
+   `RunningTimer.swift` (how the start/stop timer works), then `Tracker.swift`
+   (how several clients share one menu and one timer).
 3. Run `swift test` and read a test file or two, e.g.
    `Tests/TimeCoreTests/ModelsTests.swift` — the tests double as executable
    documentation of the expected behavior (rounding rules, validation, etc).

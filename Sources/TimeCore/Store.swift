@@ -11,9 +11,9 @@ public enum StoreError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .corruptFile(let url, let underlying):
-            return "\(url.lastPathComponent) is not valid JSON (\(underlying.localizedDescription)). "
-                + "Fix or remove the file, then relaunch."
+        case .corruptFile(let url, _):
+            // The underlying decoding text is generic system wording; keep the menu line short.
+            return "\(url.lastPathComponent) is not valid JSON. Fix or remove the file, then relaunch."
         case .missingConfig(let url):
             return "\(url.lastPathComponent) is missing. Create it (see the design doc), then relaunch."
         }

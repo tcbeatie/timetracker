@@ -29,14 +29,20 @@ struct MenuContent: View {
         }
 
         if let defaultClient, state.running == nil {
-            Text("Client: \(defaultClient.displayName)")
-            ForEach(tracker.workstreams, id: \.self) { workstream in
-                Button("Start: \(workstream)") {
-                    state.startTimer(workstream: workstream, clientPath: defaultClient.path)
+            // MenuBarExtra menus ignore .disabled on a Menu and the warning above already
+            // explains the problem, so an unusable client collapses to one line.
+            if canWrite && canStart {
+                Text("Client: \(defaultClient.displayName)")
+                ForEach(tracker.workstreams, id: \.self) { workstream in
+                    Button("Start: \(workstream)") {
+                        state.startTimer(workstream: workstream, clientPath: defaultClient.path)
+                    }
                 }
-                .disabled(!canWrite || !canStart)
+            } else {
+                Text("Client: \(defaultClient.displayName) — "
+                     + (canWrite ? "starting disabled" : "unavailable"))
             }
-            if tracker.clients.count > 1 {
+            if tracker.clients.count > 1 && canStart {
                 Menu("Start other client") {
                     ForEach(tracker.clients.filter { $0.path != defaultClient.path }) { client in
                         if state.canWrite(client) {
@@ -49,12 +55,11 @@ struct MenuContent: View {
                                 }
                             }
                         } else {
-                            Button("\(client.displayName) — \(client.error ?? "unavailable")") {}
+                            Button("\(client.displayName) — unavailable") {}
                                 .disabled(true)
                         }
                     }
                 }
-                .disabled(!canStart)
             }
         } else if state.running != nil {
             Button("Stop…") {
@@ -62,15 +67,16 @@ struct MenuContent: View {
                 open("stop")
             }
             .disabled(tracker.globalError != nil)
-            Menu("Switch workstream") {
-                ForEach(tracker.workstreams, id: \.self) { workstream in
-                    Button(workstream) {
-                        state.pendingSwitchWorkstream = workstream
-                        open("stop")
+            if tracker.globalError == nil {
+                Menu("Switch workstream") {
+                    ForEach(tracker.workstreams, id: \.self) { workstream in
+                        Button(workstream) {
+                            state.pendingSwitchWorkstream = workstream
+                            open("stop")
+                        }
                     }
                 }
             }
-            .disabled(tracker.globalError != nil)
             Button("Discard timer") { state.discardTimer() }
                 .disabled(tracker.globalError != nil)
         }
@@ -86,16 +92,20 @@ struct MenuContent: View {
         Button("View entries…") { open("entries") }
             .disabled(defaultClient == nil)
         ForEach(tracker.clients) { client in
-            Menu("Export \(client.displayName)") {
-                Button("Current month (\(state.currentMonth))") {
-                    Exporter.exportAndReveal(state.currentMonth, client: client)
+            if client.canWrite {
+                Menu("Export \(client.displayName)") {
+                    Button("Current month (\(state.currentMonth))") {
+                        Exporter.exportAndReveal(state.currentMonth, client: client)
+                    }
+                    Button("Previous month (\(Rollups.previousMonth(of: state.currentMonth)))") {
+                        Exporter.exportAndReveal(Rollups.previousMonth(of: state.currentMonth),
+                                                 client: client)
+                    }
                 }
-                Button("Previous month (\(Rollups.previousMonth(of: state.currentMonth)))") {
-                    Exporter.exportAndReveal(Rollups.previousMonth(of: state.currentMonth),
-                                             client: client)
-                }
+            } else {
+                Button("Export \(client.displayName) — unavailable") {}
+                    .disabled(true)
             }
-            .disabled(!client.canWrite)
         }
 
         Divider()

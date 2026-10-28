@@ -33,6 +33,9 @@ final class StoreTests: XCTestCase {
             guard case StoreError.corruptFile = error else {
                 return XCTFail("expected corruptFile, got \(error)")
             }
+            // Short enough for a menu line: no system decoding text.
+            XCTAssertEqual(error.localizedDescription,
+                           "entries.json is not valid JSON. Fix or remove the file, then relaunch.")
         }
     }
 

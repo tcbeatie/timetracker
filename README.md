@@ -53,7 +53,7 @@ binds that logic to UI. Splitting them like this is what lets
 
 ## Build & install
 
-    Scripts/make-app.sh        # builds and installs ~/Applications/FareAudit TimeTracker.app
+    Scripts/make-app.sh        # builds and installs ~/Applications/TimeTracker.app
 
 Open the app once from Finder (right-click → Open, since it is ad-hoc signed
 rather than notarized, so macOS Gatekeeper will otherwise refuse to open it),
@@ -64,6 +64,12 @@ When upgrading, stop any running timer and quit the old app first. A timer
 left running by a pre-multi-engagement build stays in that client's
 `timetracking/running.json`; the new build never moves or deletes it, only
 shows a menu warning so you can log it as a manual entry.
+
+The app used to be called "FareAudit TimeTracker". If
+`~/Applications/FareAudit TimeTracker.app` is still there, quit it, delete
+it, and re-enable "Launch at Login" from the new app's menu (the login item
+belongs to the old name). Data is unaffected: it lives in the client folders
+and `~/Library/Application Support/TimeTracker/`, not in the app.
 
 ## Development
 
@@ -114,9 +120,9 @@ folder…" in the menu) remain. See
 
 There is no in-app "add client" yet. To register one:
 
-1. Quit the app. It rewrites the whole of `registry.json` when you start or
-   stop a timer or add a manual entry, so an edit made while it runs is
-   silently lost.
+1. **Quit the app first** (menu → Quit). It rewrites the whole of
+   `registry.json` when you start or stop a timer or add a manual entry, so
+   an edit made while it runs is silently lost.
 
 2. Create `<project>/timetracking/config.json`. For example, AMI (21materials):
 
@@ -138,11 +144,19 @@ There is no in-app "add client" yet. To register one:
 
 3. Add the folder to `engagements` in
    `~/Library/Application Support/TimeTracker/registry.json`, as an absolute
-   path (a leading `~` is also expanded):
+   path. Rather than hand-editing the JSON, back it up and append with the
+   built-in `plutil`, one command at a time:
 
-   ```json
-   { "path": "/Users/you/Projects/21materials/timetracking" }
+   ```sh
+   cd ~/Library/Application\ Support/TimeTracker
+   cp registry.json registry.json.bak
+   plutil -insert engagements -json '{"path":"/Users/you/Projects/21materials/timetracking"}' -append registry.json
+   cat registry.json
    ```
+
+   `plutil` rewrites the file on one line with slashes escaped as `\/`; that
+   is valid JSON and the app reads it. Check the new path is listed. To undo,
+   `cp registry.json.bak registry.json`.
 
 4. Launch the app. The client appears under "Start other client" and has its
    own "Export" submenu.
@@ -182,9 +196,8 @@ for themselves without editing source. Today it assumes one user's setup:
   folders, which needs Step 3's "Add client folder…".
 - `Config.default` (`Sources/TimeCore/Models.swift`) carries FareAudit's
   workstreams and rate, and seeds the shared workstream list.
-- `Scripts/make-app.sh` names the bundle "FareAudit TimeTracker" with ID
-  `com.launchbridge.fareaudit-timetracker`. Step 3 renames it to
-  "TimeTracker" (`com.launchbridge.timetracker`).
+- `Scripts/make-app.sh` uses the bundle ID `com.launchbridge.timetracker`;
+  another user would want their own.
 - README examples and the design doc use real client names and paths, and a
   code comment in `ControlStore.swift` names the author.
 
@@ -198,7 +211,7 @@ overwrite entries. Other Macs can read the project folders freely.
 To move the app to a different Mac, if both are the same architecture (e.g. both Intel, or both Apple
 Silicon), a build made on one runs unmodified on the other:
 
-1. **Copy the built app** — copy `~/Applications/FareAudit TimeTracker.app` over via
+1. **Copy the built app** — copy `~/Applications/TimeTracker.app` over via
    AirDrop or USB, then right-click → "Open" on first launch (same
    Gatekeeper prompt as above), or
 2. **Clone and rebuild** — clone this repo on the second Mac and run

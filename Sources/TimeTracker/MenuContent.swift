@@ -32,7 +32,8 @@ struct MenuContent: View {
             // MenuBarExtra menus ignore .disabled on a Menu and the warning above already
             // explains the problem, so an unusable client collapses to one line.
             if canWrite && canStart {
-                Text("Client: \(defaultClient.displayName)")
+                // Info lines render dimmed; colour keeps them readable in the menu.
+                Text("Client: \(defaultClient.displayName)").foregroundStyle(.yellow)
                 ForEach(tracker.workstreams, id: \.self) { workstream in
                     Button("Start: \(workstream)") {
                         state.startTimer(workstream: workstream, clientPath: defaultClient.path)
@@ -41,6 +42,7 @@ struct MenuContent: View {
             } else {
                 Text("Client: \(defaultClient.displayName) — "
                      + (canWrite ? "starting disabled" : "unavailable"))
+                    .foregroundStyle(.yellow)
             }
             if tracker.clients.count > 1 && canStart {
                 Menu("Start other client") {
@@ -83,7 +85,7 @@ struct MenuContent: View {
 
         Divider()
         if let label = state.monthToDateLabel {
-            Text(label)
+            Text(label).foregroundStyle(.yellow)
             Divider()
         }
 

@@ -114,9 +114,9 @@ folder…" in the menu) remain. See
 
 There is no in-app "add client" yet. To register one:
 
-1. Quit the app. It rewrites the whole of `registry.json` when you start or
-   stop a timer or add a manual entry, so an edit made while it runs is
-   silently lost.
+1. **Quit the app first** (menu → Quit). It rewrites the whole of
+   `registry.json` when you start or stop a timer or add a manual entry, so
+   an edit made while it runs is silently lost.
 
 2. Create `<project>/timetracking/config.json`. For example, AMI (21materials):
 
@@ -138,11 +138,19 @@ There is no in-app "add client" yet. To register one:
 
 3. Add the folder to `engagements` in
    `~/Library/Application Support/TimeTracker/registry.json`, as an absolute
-   path (a leading `~` is also expanded):
+   path. Rather than hand-editing the JSON, back it up and append with the
+   built-in `plutil`, one command at a time:
 
-   ```json
-   { "path": "/Users/you/Projects/21materials/timetracking" }
+   ```sh
+   cd ~/Library/Application\ Support/TimeTracker
+   cp registry.json registry.json.bak
+   plutil -insert engagements -json '{"path":"/Users/you/Projects/21materials/timetracking"}' -append registry.json
+   cat registry.json
    ```
+
+   `plutil` rewrites the file on one line with slashes escaped as `\/`; that
+   is valid JSON and the app reads it. Check the new path is listed. To undo,
+   `cp registry.json.bak registry.json`.
 
 4. Launch the app. The client appears under "Start other client" and has its
    own "Export" submenu.

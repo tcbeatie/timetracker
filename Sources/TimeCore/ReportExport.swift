@@ -2,10 +2,15 @@ import Foundation
 
 public enum ReportHTML {
     public static func html(for rollup: MonthRollup, config: Config) -> String {
-        let title = "FareAudit Time Report — \(monthTitle(rollup.month))"
+        let project = (config.projectName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let heading = project.isEmpty ? "Time Report" : "\(esc(project)) Time Report"
+        let title = "\(heading) — \(monthTitle(rollup.month))"
         var body = "<h1>\(title)</h1>"
-        body += "<p class=\"meta\">Ted Beatie · LaunchBridge · detailed time records "
-        body += "per engagement terms</p>"
+
+        let preparedBy = (config.preparedBy ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !preparedBy.isEmpty {
+            body += "<p class=\"meta\">\(esc(preparedBy))</p>"
+        }
 
         body += "<h2>Daily entries</h2><table><thead><tr>"
         body += "<th>Date</th><th class=\"num\">Hours</th><th>Phase</th>"
@@ -34,11 +39,13 @@ public enum ReportHTML {
             body += "<td class=\"num\">\(CSVExport.formatHours(rollup.fixedFeeHours))</td></tr>"
         }
         if rollup.hourlyHours > 0 {
-            let amount = Rollups.round2(rollup.hourlyHours * config.hourlyRate)
             body += "<tr><td>Hourly hours (Phases 1–3)</td>"
             body += "<td class=\"num\">\(CSVExport.formatHours(rollup.hourlyHours))</td></tr>"
-            body += "<tr><td>Amount due at \(money(config.hourlyRate))/hour</td>"
-            body += "<td class=\"num\">\(money(amount))</td></tr>"
+            if let rate = config.hourlyRate {
+                let amount = Rollups.round2(rollup.hourlyHours * rate)
+                body += "<tr><td>Amount due at \(money(rate))/hour</td>"
+                body += "<td class=\"num\">\(money(amount))</td></tr>"
+            }
         }
         body += "<tr class=\"total\"><td>Total hours</td>"
         body += "<td class=\"num\">\(CSVExport.formatHours(rollup.totalHours))</td></tr>"

@@ -4,31 +4,30 @@ public struct RunningTimer: Codable, Equatable {
     public var start: Date
     public var phase: Int
     public var workstream: String
+    /// Folder of the engagement being timed. Nil in legacy per-folder running.json files.
+    public var engagementPath: String?
 
-    public init(start: Date, phase: Int, workstream: String) {
+    public init(start: Date, phase: Int, workstream: String, engagementPath: String? = nil) {
         self.start = start
         self.phase = phase
         self.workstream = workstream
+        self.engagementPath = engagementPath
     }
 }
 
 extension Store {
     var runningURL: URL { directory.appendingPathComponent("running.json") }
 
-    /// Nil on missing or corrupt file: losing an in-flight timer's metadata is
-    /// not worth blocking the app over, unlike corrupt billing records.
-    public func loadRunningTimer() -> RunningTimer? {
-        guard let data = try? Data(contentsOf: runningURL) else { return nil }
-        return try? JSONCoding.decoder().decode(RunningTimer.self, from: data)
+    /// Read-only: a pre-registry per-folder running.json is never moved or deleted.
+    /// Nil on missing or corrupt file.
+    public func legacyRunningTimer() -> RunningTimer? {
+        readRunningTimer(at: runningURL)
     }
+}
 
-    public func saveRunningTimer(_ timer: RunningTimer) throws {
-        try atomicWrite(timer, to: runningURL)
-    }
-
-    public func clearRunningTimer() {
-        try? FileManager.default.removeItem(at: runningURL)
-    }
+func readRunningTimer(at url: URL) -> RunningTimer? {
+    guard let data = try? Data(contentsOf: url) else { return nil }
+    return try? JSONCoding.decoder().decode(RunningTimer.self, from: data)
 }
 
 public enum TimerGuard {

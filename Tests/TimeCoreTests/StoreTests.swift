@@ -33,13 +33,17 @@ final class StoreTests: XCTestCase {
             guard case StoreError.corruptFile = error else {
                 return XCTFail("expected corruptFile, got \(error)")
             }
+            // Short enough for a menu line: no system decoding text.
+            XCTAssertEqual(error.localizedDescription,
+                           "entries.json is not valid JSON. Fix or remove the file, then relaunch.")
         }
     }
 
-    func testLoadConfigCreatesDefaultWhenMissing() throws {
-        XCTAssertEqual(try store.loadConfig(), Config.default)
-        // and it persisted the default to disk
-        XCTAssertTrue(FileManager.default.fileExists(
+    func testMissingConfigThrowsAndWritesNothing() {
+        XCTAssertThrowsError(try store.loadConfig()) {
+            XCTAssertEqual(($0 as? StoreError)?.isMissingConfig, true)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(
             atPath: dir.appendingPathComponent("config.json").path))
     }
 

@@ -40,32 +40,38 @@ final class PDFRenderer: NSObject, WKNavigationDelegate {
 }
 
 enum Exporter {
-    /// Writes FareAudit-Time-<month>.csv and .pdf into the data directory,
+    /// Writes <displayName>-Time-<month>.csv and .pdf into the client's folder,
     /// overwriting any previous export for that month (per spec).
     @MainActor
-    static func exportMonth(_ month: String, state: AppState) async throws -> [URL] {
-        let rollup = Rollups.rollup(month: month, entries: state.entries)
-        let directory = state.store.directory
+    static func exportMonth(_ month: String, client: Client) async throws -> [URL] {
+        // A client with a load error has empty entries; exporting would overwrite good files.
+        guard client.canWrite, let config = client.config else {
+            throw TrackerError.clientUnavailable(
+                "\(client.displayName): \(client.error ?? "config.json is missing.")")
+        }
+        let rollup = Rollups.rollup(month: month, entries: client.entries)
+        let directory = URL(fileURLWithPath: client.path)
         try FileManager.default.createDirectory(at: directory,
                                                 withIntermediateDirectories: true)
+        let prefix = client.displayName.replacingOccurrences(of: "/", with: "-") + "-Time-"
 
-        let html = ReportHTML.html(for: rollup, config: state.config)
+        let html = ReportHTML.html(for: rollup, config: config)
         let pdfData = try await PDFRenderer().render(html: html)
 
-        let csvURL = directory.appendingPathComponent("FareAudit-Time-\(month).csv")
+        let csvURL = directory.appendingPathComponent("\(prefix)\(month).csv")
         try Data(CSVExport.csv(for: rollup).utf8).write(to: csvURL, options: .atomic)
 
-        let pdfURL = directory.appendingPathComponent("FareAudit-Time-\(month).pdf")
+        let pdfURL = directory.appendingPathComponent("\(prefix)\(month).pdf")
         try pdfData.write(to: pdfURL, options: .atomic)
 
         return [csvURL, pdfURL]
     }
 
     @MainActor
-    static func exportAndReveal(_ month: String, state: AppState) {
+    static func exportAndReveal(_ month: String, client: Client) {
         Task {
             do {
-                let urls = try await exportMonth(month, state: state)
+                let urls = try await exportMonth(month, client: client)
                 NSWorkspace.shared.activateFileViewerSelecting(urls)
             } catch {
                 let alert = NSAlert()

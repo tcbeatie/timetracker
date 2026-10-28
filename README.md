@@ -171,6 +171,23 @@ misattributes time in normal use:
 - Menu polish: `lastError` stays until the next action, and the Stop window
   headline reads " / workstream" for a timer with no client.
 
+### Later: shareable with other users
+
+The repo may be shared, so anyone should be able to install and configure it
+for themselves without editing source. Today it assumes one user's setup:
+
+- `Sources/TimeTracker/AppPaths.swift` hardcodes the first-run folder
+  candidates (`~/Projects/LaunchBridge/FareAudit`, `~/Projects/FareAudit`).
+  A new user should start with an empty registry and add their own client
+  folders, which needs Step 3's "Add client folder…".
+- `Config.default` (`Sources/TimeCore/Models.swift`) carries FareAudit's
+  workstreams and rate, and seeds the shared workstream list.
+- `Scripts/make-app.sh` names the bundle "FareAudit TimeTracker" with ID
+  `com.launchbridge.fareaudit-timetracker`. Step 3 renames it to
+  "TimeTracker" (`com.launchbridge.timetracker`).
+- README examples and the design doc use real client names and paths, and a
+  code comment in `ControlStore.swift` names the author.
+
 ## Installing on another Mac
 
 Log time on one Mac only. `registry.json` and the running timer live in that

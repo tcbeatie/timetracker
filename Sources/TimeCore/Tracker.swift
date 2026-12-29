@@ -62,7 +62,7 @@ public final class Tracker {
     private let makeStore: (URL) -> Store
     private var registry = Registry(engagements: [], lastUsedPath: nil, workstreams: [])
 
-    public init(control: ControlStore, legacyFolder: URL,
+    public init(control: ControlStore,
                 makeStore: @escaping (URL) -> Store = Store.init(directory:)) {
         self.control = control
         self.makeStore = makeStore
@@ -76,7 +76,7 @@ public final class Tracker {
             if let saved = try control.loadRegistry() {
                 registry = saved
             } else {
-                registry = Registry.initial(legacyFolder: legacyFolder)
+                registry = Registry.initial()
                 saveRegistry()
             }
         } catch {
@@ -85,11 +85,7 @@ public final class Tracker {
         }
         clients = registry.uniquePaths.map(loadClient)
 
-        // The legacy folder may hold a timer without being registered (no entries.json yet).
-        var folders = clients
-        let legacyPath = Registry.normalize(legacyFolder.path)
-        if client(legacyPath) == nil { folders.append(loadClient(legacyPath)) }
-        legacyTimerWarnings = folders.compactMap { folder in
+        legacyTimerWarnings = clients.compactMap { folder in
             guard let old = store(folder.path).legacyRunningTimer() else { return nil }
             let when = old.start.formatted(date: .abbreviated, time: .shortened)
             return "\(folder.displayName): an old running timer from \(when) (\(old.workstream)) "

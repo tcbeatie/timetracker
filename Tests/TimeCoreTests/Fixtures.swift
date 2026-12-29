@@ -2,11 +2,12 @@ import Foundation
 
 /// Sample on-disk JSON used across tests.
 enum Fixtures {
-    /// FareAudit's real config.json (no projectName).
-    static let fareAuditConfig = """
+    /// A config.json in the original single-client shape: its own workstream
+    /// list and a rate, no projectName. Files like this must keep decoding.
+    static let legacyConfig = """
     {
       "currentPhase" : 0,
-      "hourlyRate" : 275,
+      "hourlyRate" : 150,
       "workstreams" : [
         "Architecture & design",
         "Build (hands-on)",
@@ -19,8 +20,8 @@ enum Fixtures {
     }
     """
 
-    /// One entry in the shape of FareAudit's real entries.json.
-    static let fareAuditEntries = """
+    /// One timer entry as the app writes it to entries.json.
+    static let sampleEntries = """
     [
       {
         "date" : "2026-07-26",
@@ -35,14 +36,15 @@ enum Fixtures {
     ]
     """
 
-    /// AMI's initial config: no rate, no workstreams.
-    static let amiConfig = """
+    /// A minimal config: no rate, no workstreams. `currency` and `phases` are
+    /// keys the app does not read yet and must ignore.
+    static let minimalConfig = """
     {
-      "projectName": "AMI",
+      "projectName": "Globex",
       "currency": "EUR",
       "currentPhase": 0,
       "phases": [
-        { "number": 0, "name": "Pre-engagement", "basis": "hourly", "discountPercent": 100 }
+        { "number": 0, "name": "Discovery", "basis": "hourly", "discountPercent": 50 }
       ]
     }
     """

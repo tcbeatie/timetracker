@@ -13,8 +13,8 @@ final class ReportExportTests: XCTestCase {
         let html = ReportHTML.html(for: rollup, config: .default)
         XCTAssertTrue(html.contains("Time Report — August 2026"))
         XCTAssertTrue(html.contains("42.5"))            // total hours
-        XCTAssertTrue(html.contains("$11,687.50"))      // 42.5 * 275
-        XCTAssertTrue(html.contains("$275.00"))         // rate line
+        XCTAssertTrue(html.contains("$6,375.00"))       // 42.5 * 150
+        XCTAssertTrue(html.contains("$150.00"))         // rate line
     }
 
     func testFixedFeeMonthShowsNoDollarAmounts() {
@@ -30,7 +30,7 @@ final class ReportExportTests: XCTestCase {
             entries: [entry("2026-08-03", 5, phase: 0), entry("2026-08-04", 4, phase: 1)])
         let html = ReportHTML.html(for: rollup, config: .default)
         XCTAssertTrue(html.contains("fixed fee"))
-        XCTAssertTrue(html.contains("$1,100.00"))       // 4 * 275
+        XCTAssertTrue(html.contains("$600.00"))         // 4 * 150
     }
 
     func testEscapesHTMLInNotes() {
@@ -85,7 +85,7 @@ final class ReportExportTests: XCTestCase {
     }
 
     func testMoneyAndMonthTitleHelpers() {
-        XCTAssertEqual(ReportHTML.money(11687.5), "$11,687.50")
+        XCTAssertEqual(ReportHTML.money(1234.5), "$1,234.50")
         XCTAssertEqual(ReportHTML.monthTitle("2026-08"), "August 2026")
         XCTAssertEqual(ReportHTML.monthTitle("2025-12"), "December 2025")
     }

@@ -16,7 +16,7 @@ public final class ControlStore {
         try loadJSON(Registry.self, from: registryURL)
     }
 
-    /// Slashes left unescaped so Ted can read and hand-edit the folder paths.
+    /// Slashes left unescaped so the folder paths stay readable and hand-editable.
     public func saveRegistry(_ registry: Registry) throws {
         let encoder = JSONCoding.encoder()
         encoder.outputFormatting.insert(.withoutEscapingSlashes)

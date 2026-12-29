@@ -18,26 +18,11 @@ final class RegistryTests: XCTestCase {
         try Data(text.utf8).write(to: dir.appendingPathComponent(name))
     }
 
-    func testInitialRegistersLegacyFolderOnlyWhenEntriesExist() throws {
-        let without = Registry.initial(legacyFolder: dir)
-        XCTAssertEqual(without.engagements, [])
-        XCTAssertNil(without.lastUsedPath)
-
-        try write("[]", "entries.json")
-        let with = Registry.initial(legacyFolder: dir)
-        XCTAssertEqual(with.uniquePaths, [Registry.normalize(dir.path)])
-        XCTAssertEqual(with.lastUsedPath, Registry.normalize(dir.path))
-    }
-
-    func testInitialSeedsWorkstreamsFromLegacyConfig() throws {
-        try write(Fixtures.fareAuditConfig, "config.json")
-        let r = Registry.initial(legacyFolder: dir)
-        XCTAssertEqual(r.workstreams.count, 7)
-        XCTAssertEqual(r.workstreams.first, "Architecture & design")
-    }
-
-    func testInitialFallsBackToDefaultWorkstreamsWithoutConfig() {
-        XCTAssertEqual(Registry.initial(legacyFolder: dir).workstreams, Config.default.workstreams!)
+    func testInitialRegistryIsEmptyWithDefaultWorkstreams() {
+        let r = Registry.initial()
+        XCTAssertEqual(r.engagements, [])
+        XCTAssertNil(r.lastUsedPath)
+        XCTAssertEqual(r.workstreams, Config.default.workstreams)
     }
 
     func testDuplicateAndUnnormalizedPathsCollapse() {
@@ -48,8 +33,8 @@ final class RegistryTests: XCTestCase {
 
     func testNormalizeExpandsTilde() {
         let home = ("~" as NSString).expandingTildeInPath
-        XCTAssertEqual(Registry.normalize("~/Projects/21materials/timetracking/"),
-                       home + "/Projects/21materials/timetracking")
+        XCTAssertEqual(Registry.normalize("~/Projects/globex-site/timetracking/"),
+                       home + "/Projects/globex-site/timetracking")
     }
 
     func testRegistryFileHasUnescapedSlashes() throws {

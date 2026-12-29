@@ -32,9 +32,3 @@ PLIST
 codesign --force --sign - "$APP"
 echo "Installed: $APP"
 echo "Launch it, then enable 'Launch at Login' from its menu."
-
-OLD="$HOME/Applications/FareAudit TimeTracker.app"
-if [ -d "$OLD" ]; then
-  echo "The app was renamed. Quit the old 'FareAudit TimeTracker', delete $OLD,"
-  echo "and re-enable 'Launch at Login' from the new app's menu."
-fi

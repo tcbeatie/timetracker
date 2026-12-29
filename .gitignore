@@ -2,3 +2,4 @@
 .swiftpm/
 *.xcodeproj
 .clearance-rendered-preview-*/
+.superpowers/

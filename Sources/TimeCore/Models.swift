@@ -6,7 +6,7 @@ public struct TimeEntry: Codable, Identifiable, Equatable {
     public var start: Date?      // set for timer entries, nil for manual
     public var end: Date?
     public var hours: Double     // decimal hours, 2 places
-    public var phase: Int        // 0-3
+    public var phase: Int        // one of Defaults.phases
     public var workstream: String
     public var note: String
 
@@ -42,6 +42,8 @@ public struct TimeEntry: Codable, Identifiable, Equatable {
 }
 
 public struct Config: Codable, Equatable {
+    /// Not read by the app: the menu uses the shared list in registry.json.
+    /// Kept so config files written by older versions still decode.
     public var workstreams: [String]?
     public var currentPhase: Int
     /// Optional. When unset, reports show hours only and no amounts.
@@ -59,12 +61,6 @@ public struct Config: Codable, Equatable {
         self.projectName = projectName
         self.preparedBy = preparedBy
     }
-
-    public static let `default` = Config(
-        workstreams: ["Architecture & design", "Build (hands-on)", "Data & schema",
-                      "Partner/client calls", "Team direction", "Legal & consent", "Admin"],
-        currentPhase: 0,
-        hourlyRate: 275)
 }
 
 public enum JSONCoding {

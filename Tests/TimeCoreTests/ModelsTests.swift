@@ -6,7 +6,7 @@ final class ModelsTests: XCTestCase {
         let start = Date(timeIntervalSince1970: 1_700_000_000)
         let end = start.addingTimeInterval(90 * 60) // 1h30m
         let e = TimeEntry.timerEntry(start: start, end: end, phase: 1,
-                                     workstream: "Build (hands-on)", note: "api work")
+                                     workstream: "Build (coding)", note: "api work")
         XCTAssertEqual(e.hours, 1.5)
         XCTAssertEqual(e.date, TimeEntry.dateString(for: start))
         XCTAssertEqual(e.phase, 1)
@@ -34,7 +34,7 @@ final class ModelsTests: XCTestCase {
     func testEntryJSONRoundTrip() throws {
         let e = TimeEntry(date: "2026-08-05", start: Date(timeIntervalSince1970: 1_700_000_000),
                           end: Date(timeIntervalSince1970: 1_700_003_600), hours: 1.0,
-                          phase: 1, workstream: "Data & schema", note: "schema, \"quoted\"")
+                          phase: 1, workstream: "Docs & testing", note: "schema, \"quoted\"")
         let data = try JSONCoding.encoder().encode([e])
         let back = try JSONCoding.decoder().decode([TimeEntry].self, from: data)
         XCTAssertEqual(back, [e])
@@ -56,36 +56,28 @@ final class ModelsTests: XCTestCase {
     }
 
     func testConfigOmitsUnsetOptionalFieldsWhenEncoding() throws {
-        let data = try JSONCoding.encoder().encode(Config.default)
+        let data = try JSONCoding.encoder().encode(Config.sample)
         let json = String(decoding: data, as: UTF8.self)
         XCTAssertFalse(json.contains("projectName"))
         XCTAssertFalse(json.contains("preparedBy"))
     }
 
-    func testConfigDefaults() {
-        let c = Config.default
-        XCTAssertEqual(c.workstreams?.count, 7)
-        XCTAssertEqual(c.workstreams?.first, "Architecture & design")
-        XCTAssertEqual(c.currentPhase, 0)
-        XCTAssertEqual(c.hourlyRate, 275)
-    }
-
-    func testAMIConfigDecodesWithoutRateOrWorkstreams() throws {
-        let c = try JSONCoding.decoder().decode(Config.self, from: Data(Fixtures.amiConfig.utf8))
-        XCTAssertEqual(c.projectName, "AMI")
+    func testMinimalConfigDecodesWithoutRateOrWorkstreams() throws {
+        let c = try JSONCoding.decoder().decode(Config.self, from: Data(Fixtures.minimalConfig.utf8))
+        XCTAssertEqual(c.projectName, "Globex")
         XCTAssertNil(c.hourlyRate)
         XCTAssertNil(c.workstreams)
         XCTAssertEqual(c.currentPhase, 0)
     }
 
-    func testRealFareAuditConfigStillDecodes() throws {
-        let c = try JSONCoding.decoder().decode(Config.self, from: Data(Fixtures.fareAuditConfig.utf8))
+    func testLegacyConfigStillDecodes() throws {
+        let c = try JSONCoding.decoder().decode(Config.self, from: Data(Fixtures.legacyConfig.utf8))
         XCTAssertEqual(c.workstreams?.count, 7)
-        XCTAssertEqual(c.hourlyRate, 275)
+        XCTAssertEqual(c.hourlyRate, 150)
     }
 
-    func testFareAuditEntriesFixtureDecodes() throws {
-        let e = try JSONCoding.decoder().decode([TimeEntry].self, from: Data(Fixtures.fareAuditEntries.utf8))
+    func testSampleEntriesFixtureDecodes() throws {
+        let e = try JSONCoding.decoder().decode([TimeEntry].self, from: Data(Fixtures.sampleEntries.utf8))
         XCTAssertEqual(e.count, 1)
         XCTAssertEqual(e[0].note, "fixture")
     }

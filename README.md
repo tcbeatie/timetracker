@@ -14,11 +14,14 @@ menu bar icon). From its menu you can:
 - Start/stop a timer for the work you're doing right now, or add a manual
   entry for time after the fact.
 - Tag each entry with a **workstream** (a free-form category you define, e.g.
-  "Build", "Client calls", "Admin" — see the shared list in `registry.json` below) and a
-  **phase** (an integer, e.g. 0–3, for whatever project phases you're using).
-- Review and edit past entries.
+  "Build", "Meetings", "Admin" — see the shared list in `registry.json` below).
+  Each entry also carries a **phase** (0–3), taken from the client's
+  `config.json` rather than picked in the menu; see "Phases and billing".
+- Review and edit this month's entries for the most recently used client.
 - Export a month's entries as a CSV (for spreadsheets) and a PDF (a clean,
   invoice-style report) in one action.
+- Track several clients from the one menu. Each client's records live in that
+  client's own folder; only one timer runs at a time.
 
 ## Tech stack
 
@@ -51,30 +54,29 @@ binds that logic to UI. Splitting them like this is what lets
 - Xcode or the Xcode Command Line Tools (for the Swift toolchain). Check with
   `xcode-select -p`; if that fails, run `xcode-select --install`.
 
-## Build & install
+## Getting started
 
-    Scripts/make-app.sh        # builds and installs ~/Applications/TimeTracker.app
+1. Build and install the app:
 
-Open the app once from Finder (right-click → Open, since it is ad-hoc signed
-rather than notarized, so macOS Gatekeeper will otherwise refuse to open it),
-then enable "Launch at Login" from its menu if you want it to start
-automatically.
+       Scripts/make-app.sh        # builds and installs ~/Applications/TimeTracker.app
 
-When upgrading, stop any running timer and quit the old app first. A timer
-left running by a pre-multi-engagement build stays in that client's
-`timetracking/running.json`; the new build never moves or deletes it, only
-shows a menu warning so you can log it as a manual entry.
+2. Launch it. The first launch creates an empty `registry.json` and the menu
+   says "No clients registered".
+3. Register a client folder (see "Adding a client" below), then relaunch.
+4. Enable "Launch at Login" from the menu if you want it to start
+   automatically.
 
-The app used to be called "FareAudit TimeTracker". If
-`~/Applications/FareAudit TimeTracker.app` is still there, quit it, delete
-it, and re-enable "Launch at Login" from the new app's menu (the login item
-belongs to the old name). Data is unaffected: it lives in the client folders
-and `~/Library/Application Support/TimeTracker/`, not in the app.
+The app is ad-hoc signed, not notarized. A build made on the Mac that runs it
+opens normally. A copy brought over from another Mac may be blocked by
+Gatekeeper the first time: on macOS 15 or later, allow it under System Settings →
+Privacy & Security → "Open Anyway"; on macOS 14, right-click the app → Open.
 
 ## Development
 
     swift test                 # TimeCore unit tests
     swift run                  # run the menu-bar app from source
+
+If you fork the project, set your own bundle ID in `Scripts/make-app.sh`.
 
 ## Data
 
@@ -84,12 +86,12 @@ All data is plain JSON, stored **outside of git**. Each client has its own
 | File            | Contents                                              |
 |------------------|--------------------------------------------------------|
 | `entries.json`   | every logged time entry (date, hours, phase, workstream, note) |
-| `config.json`    | the current phase, plus optional `hourlyRate` (without it reports show hours only) and `projectName` / `preparedBy` for the report title and byline. A `workstreams` list here is read only when `registry.json` is first created from the FareAudit folder; client folders registered later have their `workstreams` ignored (the menu uses the shared list in `registry.json`) |
+| `config.json`    | the current phase, plus optional `hourlyRate` (without it reports show hours only) and `projectName` / `preparedBy` for the report title and byline. You create this file by hand; the app never writes it |
 
 Monthly exports are written into the client's folder as
 `<displayName>-Time-YYYY-MM.csv` and `.pdf`, where the display name is the
-config's `projectName`, falling back to the parent folder's name (so
-FareAudit's stay `FareAudit-Time-YYYY-MM.*`).
+config's `projectName`, falling back to the name of the folder that contains
+`timetracking/`.
 
 The app itself keeps two files in
 `~/Library/Application Support/TimeTracker/` (override with the
@@ -101,22 +103,12 @@ The app itself keeps two files in
 | `running.json`    | the single in-flight timer, if one is running (only one timer exists across all clients) |
 
 See `Sources/TimeTracker/AppPaths.swift` for how these locations are
-resolved. The registry is created automatically on first launch with the
-existing FareAudit `timetracking/` folder (if it already has `entries.json`)
-and its seven workstreams.
+resolved. The registry is created on first launch with no clients and a
+starter workstream list (Design, Build, Meetings, Admin). To change the list,
+quit the app and edit `workstreams` in `registry.json`. Entries store the
+workstream name as text, so editing the list never changes past entries.
 
-## In progress: multiple engagements
-
-The `multi-engagement` branch is extending the app to track several clients
-in parallel from one menu. **Step 1 is shipped on this branch**: one data
-folder per client, a shared workstream list, and a menu that defaults to the
-most recently used client with the others under "Start other client". Step 2
-(billing: phases with billing basis and discount, currency, amounts in the
-reports) and Step 3 (conveniences such as "Add workstream…" and "Add client
-folder…" in the menu) remain. See
-[`docs/superpowers/specs/2026-10-27-multi-engagement-design.md`](docs/superpowers/specs/2026-10-27-multi-engagement-design.md).
-
-### Adding a client by hand
+## Adding a client
 
 There is no in-app "add client" yet. To register one:
 
@@ -124,23 +116,20 @@ There is no in-app "add client" yet. To register one:
    `registry.json` when you start or stop a timer or add a manual entry, so
    an edit made while it runs is silently lost.
 
-2. Create `<project>/timetracking/config.json`. For example, AMI (21materials):
+2. Create `<project>/timetracking/config.json`. For example:
 
    ```json
    {
-     "projectName": "AMI",
-     "currency": "EUR",
-     "currentPhase": 0,
-     "phases": [
-       { "number": 0, "name": "Pre-engagement", "basis": "hourly", "discountPercent": 100 }
-     ]
+     "projectName": "Acme",
+     "currentPhase": 1,
+     "hourlyRate": 150,
+     "preparedBy": "Jane Doe · Consulting"
    }
    ```
 
-   In Step 1, `currency` and `phases` are ignored; they take effect once
-   Step 2 lands. Until then only `projectName` (display name and export
-   filename) and `currentPhase` matter, and with no `hourlyRate` reports
-   show hours only.
+   Only `currentPhase` is required. `projectName` is the display name and the
+   export filename prefix, `preparedBy` is the report byline, and with no
+   `hourlyRate` reports show hours only. Unknown keys are ignored.
 
 3. Add the folder to `engagements` in
    `~/Library/Application Support/TimeTracker/registry.json`, as an absolute
@@ -150,7 +139,7 @@ There is no in-app "add client" yet. To register one:
    ```sh
    cd ~/Library/Application\ Support/TimeTracker
    cp registry.json registry.json.bak
-   plutil -insert engagements -json '{"path":"/Users/you/Projects/21materials/timetracking"}' -append registry.json
+   plutil -insert engagements -json '{"path":"/Users/you/Projects/acme/timetracking"}' -append registry.json
    cat registry.json
    ```
 
@@ -158,13 +147,42 @@ There is no in-app "add client" yet. To register one:
    is valid JSON and the app reads it. Check the new path is listed. To undo,
    `cp registry.json.bak registry.json`.
 
-4. Launch the app. The client appears under "Start other client" and has its
-   own "Export" submenu.
+4. Launch the app. The menu starts timers for the most recently used client;
+   other clients appear under "Start other client", and each has its own
+   "Export" submenu.
 
-### Known gaps carried into Step 2
+## Phases and billing
 
-Found in review of Step 1 and judged safe to defer; none loses or
-misattributes time in normal use:
+Each entry takes the client's `currentPhase`: a manual entry when it is saved,
+a timer entry when the timer starts. You can change an entry's phase
+afterwards in the entries window, which offers phases 0–3. Reports treat the
+phase as the billing basis:
+
+- **Phase 0** is fixed fee: its hours are listed but never billed by the hour.
+- **Phases 1–3** are hourly: with an `hourlyRate`, the report shows the amount
+  due in US dollars; without one, hours only.
+
+To move a client to its next phase, quit the app and edit `currentPhase` in
+that client's `config.json`. Keep it between 0 and 3: the app does not check
+it, and reports misplace other values (see "Known gaps").
+
+The rate is per client: each `config.json` carries its own `hourlyRate`, and
+there is no app-wide default. Settings that are the same for every client
+(the phase rule above, the starter workstreams, the 6-hour long-timer guard,
+the 24-hour limit on a manual entry) are constants in
+`Sources/TimeCore/Defaults.swift`.
+
+## Roadmap
+
+- Billing: named phases with their own basis (fixed or hourly) and optional
+  discount, a currency per client, and a confirmation before an export
+  overwrites an earlier one.
+- Conveniences: "Add workstream…" and "Add client folder…" in the menu, and a
+  client picker in the entries window.
+
+## Known gaps
+
+None of these loses or misattributes time in normal use:
 
 - `ControlStore.clearRunningTimer` ignores errors. If an entry is saved but
   `running.json` can't be deleted, the next launch restores the timer and
@@ -177,29 +195,19 @@ misattributes time in normal use:
   is then refused (timer kept) with "Folder not found", which doesn't say to
   relaunch.
 - "This month" shows a client whose `entries.json` can't be read as 0.0h.
-- The export filename rule lives in `Exporter.swift`; move it to `TimeCore`
-  with Step 2's filename work.
-- An unreadable legacy per-folder `running.json` produces no warning (no test).
+- The export filename rule lives in `Exporter.swift`, outside the unit-tested
+  `TimeCore`.
+- `currentPhase` is not validated. An entry with a phase above 3 is billed in
+  the report row labelled "Phases 1–3"; one with a negative phase counts in
+  the total but in neither the fixed-fee nor the hourly row.
+- A `running.json` inside a client folder is a leftover from an early version
+  that kept the timer there. The app never uses or deletes it; the menu shows
+  a warning so you can log that time by hand and remove the file. If the file
+  is unreadable there is no warning.
 - `Registry.normalize` doesn't resolve symlinks, so one folder spelled two ways
   appears twice.
 - Menu polish: `lastError` stays until the next action, and the Stop window
   headline reads " / workstream" for a timer with no client.
-
-### Later: shareable with other users
-
-The repo may be shared, so anyone should be able to install and configure it
-for themselves without editing source. Today it assumes one user's setup:
-
-- `Sources/TimeTracker/AppPaths.swift` hardcodes the first-run folder
-  candidates (`~/Projects/LaunchBridge/FareAudit`, `~/Projects/FareAudit`).
-  A new user should start with an empty registry and add their own client
-  folders, which needs Step 3's "Add client folder…".
-- `Config.default` (`Sources/TimeCore/Models.swift`) carries FareAudit's
-  workstreams and rate, and seeds the shared workstream list.
-- `Scripts/make-app.sh` uses the bundle ID `com.launchbridge.timetracker`;
-  another user would want their own.
-- README examples and the design doc use real client names and paths, and a
-  code comment in `ControlStore.swift` names the author.
 
 ## Installing on another Mac
 
@@ -212,8 +220,8 @@ To move the app to a different Mac, if both are the same architecture (e.g. both
 Silicon), a build made on one runs unmodified on the other:
 
 1. **Copy the built app** — copy `~/Applications/TimeTracker.app` over via
-   AirDrop or USB, then right-click → "Open" on first launch (same
-   Gatekeeper prompt as above), or
+   AirDrop or USB, then allow it on first launch (see the Gatekeeper note
+   under "Getting started"), or
 2. **Clone and rebuild** — clone this repo on the second Mac and run
    `Scripts/make-app.sh` there (needs Xcode or the Command Line Tools).
 
@@ -223,7 +231,8 @@ If you're picking this up for the first time:
 
 1. Start with `Sources/TimeCore/Models.swift` — it defines the two core data
    types, `TimeEntry` and `Config`, and is the smallest place to understand
-   what a "time entry" actually is.
+   what a "time entry" actually is. `Defaults.swift` next to it lists the
+   settings that are fixed in code.
 2. Then look at `Store.swift` (how entries get read from/written to JSON) and
    `RunningTimer.swift` (how the start/stop timer works), then `Tracker.swift`
    (how several clients share one menu and one timer).
@@ -234,3 +243,7 @@ If you're picking this up for the first time:
    SwiftUI wires that logic up to the actual menu-bar UI, starting with
    `TimeTrackerApp.swift` (the app entry point) and `MenuContent.swift` (what
    you see when you click the menu bar icon).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

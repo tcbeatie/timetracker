@@ -3,24 +3,24 @@ import XCTest
 
 final class ReportExportTests: XCTestCase {
     private func entry(_ date: String, _ hours: Double, phase: Int,
-                       ws: String = "Build (hands-on)", note: String = "work") -> TimeEntry {
+                       ws: String = "Build (coding)", note: String = "work") -> TimeEntry {
         TimeEntry(date: date, hours: hours, phase: phase, workstream: ws, note: note)
     }
 
     func testHourlyMonthShowsAmountDue() {
         let rollup = Rollups.rollup(month: "2026-08",
             entries: [entry("2026-08-03", 40, phase: 1), entry("2026-08-04", 2.5, phase: 1)])
-        let html = ReportHTML.html(for: rollup, config: .default)
+        let html = ReportHTML.html(for: rollup, config: .sample)
         XCTAssertTrue(html.contains("Time Report — August 2026"))
         XCTAssertTrue(html.contains("42.5"))            // total hours
-        XCTAssertTrue(html.contains("$11,687.50"))      // 42.5 * 275
-        XCTAssertTrue(html.contains("$275.00"))         // rate line
+        XCTAssertTrue(html.contains("$6,375.00"))       // 42.5 * 150
+        XCTAssertTrue(html.contains("$150.00"))         // rate line
     }
 
     func testFixedFeeMonthShowsNoDollarAmounts() {
         let rollup = Rollups.rollup(month: "2026-08",
             entries: [entry("2026-08-03", 5, phase: 0)])
-        let html = ReportHTML.html(for: rollup, config: .default)
+        let html = ReportHTML.html(for: rollup, config: .sample)
         XCTAssertTrue(html.contains("fixed fee"))
         XCTAssertFalse(html.contains("$"))
     }
@@ -28,29 +28,29 @@ final class ReportExportTests: XCTestCase {
     func testMixedMonthShowsBothSections() {
         let rollup = Rollups.rollup(month: "2026-08",
             entries: [entry("2026-08-03", 5, phase: 0), entry("2026-08-04", 4, phase: 1)])
-        let html = ReportHTML.html(for: rollup, config: .default)
+        let html = ReportHTML.html(for: rollup, config: .sample)
         XCTAssertTrue(html.contains("fixed fee"))
-        XCTAssertTrue(html.contains("$1,100.00"))       // 4 * 275
+        XCTAssertTrue(html.contains("$600.00"))         // 4 * 150
     }
 
     func testEscapesHTMLInNotes() {
         let rollup = Rollups.rollup(month: "2026-08",
             entries: [entry("2026-08-03", 1, phase: 1, note: "a <b> & c")])
-        let html = ReportHTML.html(for: rollup, config: .default)
+        let html = ReportHTML.html(for: rollup, config: .sample)
         XCTAssertTrue(html.contains("a &lt;b&gt; &amp; c"))
         XCTAssertFalse(html.contains("a <b> & c"))
     }
 
-    func testDefaultConfigHasNoBylineAndGenericTitle() {
+    func testConfigWithoutNamesHasNoBylineAndGenericTitle() {
         let rollup = Rollups.rollup(month: "2026-08",
             entries: [entry("2026-08-03", 1, phase: 1)])
-        let html = ReportHTML.html(for: rollup, config: .default)
+        let html = ReportHTML.html(for: rollup, config: .sample)
         XCTAssertTrue(html.contains("<h1>Time Report — August 2026</h1>"))
         XCTAssertFalse(html.contains("class=\"meta\""))
     }
 
     func testProjectNameAndPreparedByAppearWhenConfigured() {
-        var config = Config.default
+        var config = Config.sample
         config.projectName = "Acme"
         config.preparedBy = "Jane Doe · Consulting"
         let rollup = Rollups.rollup(month: "2026-08",
@@ -62,7 +62,7 @@ final class ReportExportTests: XCTestCase {
     }
 
     func testBlankProjectNameAndBylineAreTreatedAsUnset() {
-        var config = Config.default
+        var config = Config.sample
         config.projectName = "   "
         config.preparedBy = "\n "
         let rollup = Rollups.rollup(month: "2026-08",
@@ -73,7 +73,7 @@ final class ReportExportTests: XCTestCase {
     }
 
     func testEscapesHTMLInProjectNameAndByline() {
-        var config = Config.default
+        var config = Config.sample
         config.projectName = "A&B <script>"
         config.preparedBy = "Jane <b>Doe</b>"
         let rollup = Rollups.rollup(month: "2026-08",
@@ -85,13 +85,13 @@ final class ReportExportTests: XCTestCase {
     }
 
     func testMoneyAndMonthTitleHelpers() {
-        XCTAssertEqual(ReportHTML.money(11687.5), "$11,687.50")
+        XCTAssertEqual(ReportHTML.money(1234.5), "$1,234.50")
         XCTAssertEqual(ReportHTML.monthTitle("2026-08"), "August 2026")
         XCTAssertEqual(ReportHTML.monthTitle("2025-12"), "December 2025")
     }
 
     func testNoRateShowsHoursOnly() {
-        var config = Config.default
+        var config = Config.sample
         config.hourlyRate = nil
         let rollup = Rollups.rollup(month: "2026-08", entries: [entry("2026-08-03", 4, phase: 1)])
         let html = ReportHTML.html(for: rollup, config: config)

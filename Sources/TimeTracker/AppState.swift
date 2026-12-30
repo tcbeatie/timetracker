@@ -16,8 +16,7 @@ final class AppState: ObservableObject {
     init() {
         let directory = AppPaths.supportDirectory
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        tracker = Tracker(control: ControlStore(directory: directory),
-                          legacyFolder: AppPaths.legacyFolder)
+        tracker = Tracker(control: ControlStore(directory: directory))
         let ticker = Timer(timeInterval: 30, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.now = Date() }
         }

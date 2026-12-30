@@ -8,16 +8,21 @@ public enum ValidationError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .nonPositiveHours: return "Hours must be greater than zero."
-        case .hoursTooLarge: return "Hours cannot exceed 24."
+        case .hoursTooLarge: return "Hours cannot exceed \(Int(Defaults.maxEntryHours))."
         case .futureDate: return "Date cannot be in the future."
         }
     }
 }
 
 public enum Validation {
-    public static func validateManualEntry(date: String, hours: Double, today: String) throws {
+    /// The hours rule shared by new manual entries and edits.
+    public static func validateHours(_ hours: Double) throws {
         if hours <= 0 { throw ValidationError.nonPositiveHours }
-        if hours > 24 { throw ValidationError.hoursTooLarge }
+        if hours > Defaults.maxEntryHours { throw ValidationError.hoursTooLarge }
+    }
+
+    public static func validateManualEntry(date: String, hours: Double, today: String) throws {
+        try validateHours(hours)
         // Lexicographic comparison is chronological for YYYY-MM-DD strings.
         if date > today { throw ValidationError.futureDate }
     }

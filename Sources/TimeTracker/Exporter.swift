@@ -41,7 +41,7 @@ final class PDFRenderer: NSObject, WKNavigationDelegate {
 
 enum Exporter {
     /// Writes <displayName>-Time-<month>.csv and .pdf into the client's folder,
-    /// overwriting any previous export for that month (per spec).
+    /// overwriting any previous export for that month.
     @MainActor
     static func exportMonth(_ month: String, client: Client) async throws -> [URL] {
         // A client with a load error has empty entries; exporting would overwrite good files.

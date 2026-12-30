@@ -31,16 +31,14 @@ func readRunningTimer(at url: URL) -> RunningTimer? {
 }
 
 public enum TimerGuard {
-    public static let maxHours: Double = 6
-
     public static func isOverGuard(start: Date, now: Date) -> Bool {
-        now.timeIntervalSince(start) > maxHours * 3600
+        now.timeIntervalSince(start) > Defaults.timerGuardHours * 3600
     }
 
     /// The end time to prefill in the stop prompt: `now`, unless the timer ran
-    /// past the guard, in which case trim to start + 6h (user can still edit).
+    /// past the guard, in which case trim to the guard limit (user can still edit).
     public static func suggestedEnd(start: Date, now: Date) -> Date {
-        let limit = start.addingTimeInterval(maxHours * 3600)
+        let limit = start.addingTimeInterval(Defaults.timerGuardHours * 3600)
         return now > limit ? limit : now
     }
 }

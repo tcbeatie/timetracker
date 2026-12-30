@@ -42,13 +42,15 @@ final class StoreTests: XCTestCase {
     func testMissingConfigThrowsAndWritesNothing() {
         XCTAssertThrowsError(try store.loadConfig()) {
             XCTAssertEqual(($0 as? StoreError)?.isMissingConfig, true)
+            XCTAssertEqual($0.localizedDescription,
+                           "config.json is missing. Create it (see \"Adding a client\" in the README), then relaunch.")
         }
         XCTAssertFalse(FileManager.default.fileExists(
             atPath: dir.appendingPathComponent("config.json").path))
     }
 
     func testSaveAndLoadConfigRoundTrip() throws {
-        var c = Config.default
+        var c = Config.sample
         c.currentPhase = 1
         try store.saveConfig(c)
         XCTAssertEqual(try store.loadConfig(), c)

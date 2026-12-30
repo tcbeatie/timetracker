@@ -32,16 +32,8 @@ public struct Registry: Codable, Equatable {
         return engagements.map { Registry.normalize($0.path) }.filter { seen.insert($0).inserted }
     }
 
-    /// First-launch registry: registers `legacyFolder` only if it already holds entries.json.
-    public static func initial(legacyFolder: URL, fileManager: FileManager = .default) -> Registry {
-        let hasEntries = fileManager.fileExists(
-            atPath: legacyFolder.appendingPathComponent("entries.json").path)
-        let configURL = legacyFolder.appendingPathComponent("config.json")
-        let workstreams = (try? loadJSON(Config.self, from: configURL))?.workstreams
-            ?? Config.default.workstreams!
-        let path = normalize(legacyFolder.path)
-        return Registry(engagements: hasEntries ? [RegisteredFolder(path: path)] : [],
-                        lastUsedPath: hasEntries ? path : nil,
-                        workstreams: workstreams)
+    /// First-launch registry: no clients yet, and the default workstream list.
+    public static func initial() -> Registry {
+        Registry(engagements: [], lastUsedPath: nil, workstreams: Defaults.workstreams)
     }
 }

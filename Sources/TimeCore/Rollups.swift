@@ -19,8 +19,8 @@ public struct MonthRollup: Equatable {
     public let month: String
     public let entries: [TimeEntry]
     public let totalHours: Double
-    public let hourlyHours: Double     // phases 1-3
-    public let fixedFeeHours: Double   // phase 0
+    public let hourlyHours: Double     // phases after Defaults.fixedFeePhase
+    public let fixedFeeHours: Double   // Defaults.fixedFeePhase
     public let subtotals: [Subtotal]
     public let days: [DayGroup]
 }
@@ -50,8 +50,8 @@ public enum Rollups {
             month: month,
             entries: inMonth,
             totalHours: round2(inMonth.map(\.hours).reduce(0, +)),
-            hourlyHours: round2(inMonth.filter { $0.phase > 0 }.map(\.hours).reduce(0, +)),
-            fixedFeeHours: round2(inMonth.filter { $0.phase == 0 }.map(\.hours).reduce(0, +)),
+            hourlyHours: round2(inMonth.filter { $0.phase > Defaults.fixedFeePhase }.map(\.hours).reduce(0, +)),
+            fixedFeeHours: round2(inMonth.filter { $0.phase == Defaults.fixedFeePhase }.map(\.hours).reduce(0, +)),
             subtotals: subtotals,
             days: days)
     }

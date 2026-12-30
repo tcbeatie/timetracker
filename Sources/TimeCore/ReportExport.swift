@@ -35,11 +35,11 @@ public enum ReportHTML {
 
         body += "<h2>Summary</h2><table><tbody>"
         if rollup.fixedFeeHours > 0 {
-            body += "<tr><td>Phase 0 (fixed fee) hours — no hourly billing</td>"
+            body += "<tr><td>Phase \(Defaults.fixedFeePhase) (fixed fee) hours — no hourly billing</td>"
             body += "<td class=\"num\">\(CSVExport.formatHours(rollup.fixedFeeHours))</td></tr>"
         }
         if rollup.hourlyHours > 0 {
-            body += "<tr><td>Hourly hours (Phases 1–3)</td>"
+            body += "<tr><td>Hourly hours (Phases \(Defaults.fixedFeePhase + 1)–\(Defaults.phases.upperBound))</td>"
             body += "<td class=\"num\">\(CSVExport.formatHours(rollup.hourlyHours))</td></tr>"
             if let rate = config.hourlyRate {
                 let amount = Rollups.round2(rollup.hourlyHours * rate)
@@ -71,7 +71,7 @@ public enum ReportHTML {
     static func money(_ amount: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
-        formatter.locale = Locale(identifier: "en_US")
+        formatter.locale = Locale(identifier: Defaults.currencyLocale)
         return formatter.string(from: NSNumber(value: amount)) ?? "$\(amount)"
     }
 

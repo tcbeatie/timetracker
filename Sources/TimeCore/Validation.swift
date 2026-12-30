@@ -8,7 +8,7 @@ public enum ValidationError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .nonPositiveHours: return "Hours must be greater than zero."
-        case .hoursTooLarge: return "Hours cannot exceed 24."
+        case .hoursTooLarge: return "Hours cannot exceed \(Int(Defaults.maxEntryHours))."
         case .futureDate: return "Date cannot be in the future."
         }
     }
@@ -17,7 +17,7 @@ public enum ValidationError: Error, Equatable, LocalizedError {
 public enum Validation {
     public static func validateManualEntry(date: String, hours: Double, today: String) throws {
         if hours <= 0 { throw ValidationError.nonPositiveHours }
-        if hours > 24 { throw ValidationError.hoursTooLarge }
+        if hours > Defaults.maxEntryHours { throw ValidationError.hoursTooLarge }
         // Lexicographic comparison is chronological for YYYY-MM-DD strings.
         if date > today { throw ValidationError.futureDate }
     }

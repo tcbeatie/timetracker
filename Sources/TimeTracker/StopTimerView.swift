@@ -14,7 +14,7 @@ struct StopTimerView: View {
                 LabeledContent("Started",
                     value: running.start.formatted(date: .abbreviated, time: .shortened))
                 if TimerGuard.isOverGuard(start: running.start, now: Date()) {
-                    Text("Timer ran over \(Int(TimerGuard.maxHours)) hours — end time was "
+                    Text("Timer ran over \(Int(Defaults.timerGuardHours)) hours — end time was "
                          + "trimmed. Adjust it if you really worked longer.")
                         .font(.callout)
                         .foregroundStyle(.orange)

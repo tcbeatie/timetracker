@@ -34,6 +34,6 @@ public struct Registry: Codable, Equatable {
 
     /// First-launch registry: no clients yet, and the default workstream list.
     public static func initial() -> Registry {
-        Registry(engagements: [], lastUsedPath: nil, workstreams: Config.default.workstreams ?? [])
+        Registry(engagements: [], lastUsedPath: nil, workstreams: Defaults.workstreams)
     }
 }

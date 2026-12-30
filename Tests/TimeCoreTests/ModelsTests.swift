@@ -56,17 +56,10 @@ final class ModelsTests: XCTestCase {
     }
 
     func testConfigOmitsUnsetOptionalFieldsWhenEncoding() throws {
-        let data = try JSONCoding.encoder().encode(Config.default)
+        let data = try JSONCoding.encoder().encode(Config.sample)
         let json = String(decoding: data, as: UTF8.self)
         XCTAssertFalse(json.contains("projectName"))
         XCTAssertFalse(json.contains("preparedBy"))
-    }
-
-    func testConfigDefaults() {
-        let c = Config.default
-        XCTAssertEqual(c.workstreams, ["Design", "Build", "Meetings", "Admin"])
-        XCTAssertEqual(c.currentPhase, 0)
-        XCTAssertEqual(c.hourlyRate, 150)
     }
 
     func testMinimalConfigDecodesWithoutRateOrWorkstreams() throws {

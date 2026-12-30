@@ -59,13 +59,6 @@ public struct Config: Codable, Equatable {
         self.projectName = projectName
         self.preparedBy = preparedBy
     }
-
-    /// Sample values. Its workstreams seed the shared list in a new registry;
-    /// a client's own config.json is never created from it.
-    public static let `default` = Config(
-        workstreams: ["Design", "Build", "Meetings", "Admin"],
-        currentPhase: 0,
-        hourlyRate: 150)
 }
 
 public enum JSONCoding {

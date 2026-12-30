@@ -161,6 +161,12 @@ phases 0–3. Reports treat the phase as the billing basis:
 To move a client to its next phase, quit the app and edit `currentPhase` in
 that client's `config.json`.
 
+The rate is per client: each `config.json` carries its own `hourlyRate`, and
+there is no app-wide default. Settings that are the same for every client
+(the phase rule above, the starter workstreams, the 6-hour long-timer guard,
+the 24-hour limit on a manual entry) are constants in
+`Sources/TimeCore/Defaults.swift`.
+
 ## Roadmap
 
 - Billing: named phases with their own basis (fixed or hourly) and optional
@@ -213,7 +219,8 @@ If you're picking this up for the first time:
 
 1. Start with `Sources/TimeCore/Models.swift` — it defines the two core data
    types, `TimeEntry` and `Config`, and is the smallest place to understand
-   what a "time entry" actually is.
+   what a "time entry" actually is. `Defaults.swift` next to it lists the
+   settings that are fixed in code.
 2. Then look at `Store.swift` (how entries get read from/written to JSON) and
    `RunningTimer.swift` (how the start/stop timer works), then `Tracker.swift`
    (how several clients share one menu and one timer).

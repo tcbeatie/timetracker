@@ -22,7 +22,7 @@ final class RegistryTests: XCTestCase {
         let r = Registry.initial()
         XCTAssertEqual(r.engagements, [])
         XCTAssertNil(r.lastUsedPath)
-        XCTAssertEqual(r.workstreams, Config.default.workstreams)
+        XCTAssertEqual(r.workstreams, Defaults.workstreams)
     }
 
     func testDuplicateAndUnnormalizedPathsCollapse() {

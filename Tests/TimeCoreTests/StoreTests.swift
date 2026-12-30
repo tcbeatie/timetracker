@@ -48,7 +48,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testSaveAndLoadConfigRoundTrip() throws {
-        var c = Config.default
+        var c = Config.sample
         c.currentPhase = 1
         try store.saveConfig(c)
         XCTAssertEqual(try store.loadConfig(), c)

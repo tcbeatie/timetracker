@@ -68,13 +68,13 @@ final class TrackerTests: XCTestCase {
         XCTAssertNil(t.globalError)
         XCTAssertEqual(t.clients.count, 0)
         XCTAssertNil(t.defaultClient)
-        XCTAssertEqual(t.workstreams, Config.default.workstreams)
+        XCTAssertEqual(t.workstreams, Defaults.workstreams)
         XCTAssertEqual(t.legacyTimerWarnings, [])
 
         let saved = try XCTUnwrap(try savedRegistry())
         XCTAssertEqual(saved.uniquePaths, [])
         XCTAssertNil(saved.lastUsedPath)
-        XCTAssertEqual(saved.workstreams, Config.default.workstreams)
+        XCTAssertEqual(saved.workstreams, Defaults.workstreams)
     }
 
     func testCorruptRegistryRefusesAllWrites() throws {

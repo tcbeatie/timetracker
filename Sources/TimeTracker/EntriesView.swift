@@ -81,7 +81,7 @@ private struct EntryEditSheet: View {
                 ForEach(state.tracker.workstreams, id: \.self) { Text($0).tag($0) }
             }
             Picker("Phase", selection: $phase) {
-                ForEach(0...3, id: \.self) { Text("Phase \($0)").tag($0) }
+                ForEach(Array(Defaults.phases), id: \.self) { Text("Phase \($0)").tag($0) }
             }
             TextField("Note", text: $note).textFieldStyle(.roundedBorder)
             if entry.start != nil {

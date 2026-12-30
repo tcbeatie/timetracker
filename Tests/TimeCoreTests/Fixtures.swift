@@ -1,4 +1,5 @@
 import Foundation
+@testable import TimeCore
 
 /// Sample on-disk JSON used across tests.
 enum Fixtures {
@@ -48,4 +49,9 @@ enum Fixtures {
       ]
     }
     """
+}
+
+extension Config {
+    /// A config with a rate and nothing else optional, for tests to start from.
+    static let sample = Config(currentPhase: 0, hourlyRate: 150)
 }

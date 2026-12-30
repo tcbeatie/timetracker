@@ -6,7 +6,7 @@ final class ModelsTests: XCTestCase {
         let start = Date(timeIntervalSince1970: 1_700_000_000)
         let end = start.addingTimeInterval(90 * 60) // 1h30m
         let e = TimeEntry.timerEntry(start: start, end: end, phase: 1,
-                                     workstream: "Build (hands-on)", note: "api work")
+                                     workstream: "Build (coding)", note: "api work")
         XCTAssertEqual(e.hours, 1.5)
         XCTAssertEqual(e.date, TimeEntry.dateString(for: start))
         XCTAssertEqual(e.phase, 1)
@@ -34,7 +34,7 @@ final class ModelsTests: XCTestCase {
     func testEntryJSONRoundTrip() throws {
         let e = TimeEntry(date: "2026-08-05", start: Date(timeIntervalSince1970: 1_700_000_000),
                           end: Date(timeIntervalSince1970: 1_700_003_600), hours: 1.0,
-                          phase: 1, workstream: "Data & schema", note: "schema, \"quoted\"")
+                          phase: 1, workstream: "Docs & testing", note: "schema, \"quoted\"")
         let data = try JSONCoding.encoder().encode([e])
         let back = try JSONCoding.decoder().decode([TimeEntry].self, from: data)
         XCTAssertEqual(back, [e])

@@ -114,8 +114,10 @@ private struct EntryEditSheet: View {
             errorMessage = "Hours must be a number."
             return
         }
-        guard hours > 0, hours <= 24 else {
-            errorMessage = hours <= 0 ? "Hours must be greater than zero." : "Hours cannot exceed 24."
+        do {
+            try Validation.validateHours(hours)
+        } catch {
+            errorMessage = error.localizedDescription
             return
         }
         hours = (hours * 100).rounded() / 100

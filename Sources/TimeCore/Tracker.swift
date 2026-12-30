@@ -85,10 +85,10 @@ public final class Tracker {
         }
         clients = registry.uniquePaths.map(loadClient)
 
-        legacyTimerWarnings = clients.compactMap { folder in
-            guard let old = store(folder.path).legacyRunningTimer() else { return nil }
+        legacyTimerWarnings = clients.compactMap { client in
+            guard let old = store(client.path).legacyRunningTimer() else { return nil }
             let when = old.start.formatted(date: .abbreviated, time: .shortened)
-            return "\(folder.displayName): an old running timer from \(when) (\(old.workstream)) "
+            return "\(client.displayName): an old running timer from \(when) (\(old.workstream)) "
                 + "was found in running.json. Log it as a manual entry, then delete that file."
         }
     }

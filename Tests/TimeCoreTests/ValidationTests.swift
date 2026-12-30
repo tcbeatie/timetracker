@@ -2,6 +2,17 @@ import XCTest
 @testable import TimeCore
 
 final class ValidationTests: XCTestCase {
+    func testHoursRuleUsesTheSharedLimit() {
+        XCTAssertNoThrow(try Validation.validateHours(Defaults.maxEntryHours))
+        XCTAssertThrowsError(try Validation.validateHours(Defaults.maxEntryHours + 0.01)) {
+            XCTAssertEqual($0 as? ValidationError, .hoursTooLarge)
+            XCTAssertEqual($0.localizedDescription, "Hours cannot exceed 24.")
+        }
+        XCTAssertThrowsError(try Validation.validateHours(0)) {
+            XCTAssertEqual($0 as? ValidationError, .nonPositiveHours)
+        }
+    }
+
     func testValidEntryPasses() throws {
         try Validation.validateManualEntry(date: "2026-08-05", hours: 2.5, today: "2026-08-06")
         try Validation.validateManualEntry(date: "2026-08-06", hours: 24, today: "2026-08-06")

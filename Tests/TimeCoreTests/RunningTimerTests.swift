@@ -20,7 +20,7 @@ final class RunningTimerTests: XCTestCase {
     func testRunningTimerRoundTripAndClear() throws {
         XCTAssertNil(try control.loadRunningTimer())
         let t = RunningTimer(start: Date(timeIntervalSince1970: 1_700_000_000),
-                             phase: 1, workstream: "Build (hands-on)", engagementPath: "/a/b")
+                             phase: 1, workstream: "Build (coding)", engagementPath: "/a/b")
         try control.saveRunningTimer(t)
         XCTAssertEqual(try control.loadRunningTimer(), t)
         control.clearRunningTimer()

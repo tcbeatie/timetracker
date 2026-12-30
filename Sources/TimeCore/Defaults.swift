@@ -7,10 +7,13 @@ public enum Defaults {
     /// The shared workstream list a new `registry.json` starts with.
     public static let workstreams = ["Design", "Build", "Meetings", "Admin"]
 
-    /// Phases offered when editing an entry.
+    /// The phases an entry can belong to: offered when editing an entry, and
+    /// named in the report's hourly row.
     public static let phases = 0...3
 
     /// The phase billed as a fixed fee. Every later phase is billed by the hour.
+    /// Must stay the lowest phase (`phases.lowerBound`): the rollup and the
+    /// report wording both assume nothing comes before it.
     public static let fixedFeePhase = 0
 
     /// A timer running longer than this is flagged, and its suggested end time

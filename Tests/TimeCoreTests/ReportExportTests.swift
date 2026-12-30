@@ -3,7 +3,7 @@ import XCTest
 
 final class ReportExportTests: XCTestCase {
     private func entry(_ date: String, _ hours: Double, phase: Int,
-                       ws: String = "Build (hands-on)", note: String = "work") -> TimeEntry {
+                       ws: String = "Build (coding)", note: String = "work") -> TimeEntry {
         TimeEntry(date: date, hours: hours, phase: phase, workstream: ws, note: note)
     }
 
@@ -41,7 +41,7 @@ final class ReportExportTests: XCTestCase {
         XCTAssertFalse(html.contains("a <b> & c"))
     }
 
-    func testDefaultConfigHasNoBylineAndGenericTitle() {
+    func testConfigWithoutNamesHasNoBylineAndGenericTitle() {
         let rollup = Rollups.rollup(month: "2026-08",
             entries: [entry("2026-08-03", 1, phase: 1)])
         let html = ReportHTML.html(for: rollup, config: .sample)

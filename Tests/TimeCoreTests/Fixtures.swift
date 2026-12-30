@@ -10,12 +10,12 @@ enum Fixtures {
       "currentPhase" : 0,
       "hourlyRate" : 150,
       "workstreams" : [
-        "Architecture & design",
-        "Build (hands-on)",
-        "Data & schema",
-        "Partner\\/client calls",
-        "Team direction",
-        "Legal & consent",
+        "Research & design",
+        "Build (coding)",
+        "Docs & testing",
+        "Calls\\/meetings",
+        "Planning",
+        "Review",
         "Admin"
       ]
     }
@@ -32,7 +32,7 @@ enum Fixtures {
         "note" : "fixture",
         "phase" : 0,
         "start" : "2026-07-26T12:51:40Z",
-        "workstream" : "Architecture & design"
+        "workstream" : "Research & design"
       }
     ]
     """

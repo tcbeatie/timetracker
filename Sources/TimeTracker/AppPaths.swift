@@ -2,7 +2,7 @@ import Foundation
 
 enum AppPaths {
     /// Registry and the single running timer live here. `TIMETRACKER_SUPPORT_DIR`
-    /// overrides it so tests and manual checks never touch real data.
+    /// overrides it so a manual check never touches real data.
     static let supportDirectory: URL = {
         if let override = ProcessInfo.processInfo.environment["TIMETRACKER_SUPPORT_DIR"],
            !override.isEmpty {

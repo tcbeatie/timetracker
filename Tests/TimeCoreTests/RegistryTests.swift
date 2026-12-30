@@ -40,7 +40,7 @@ final class RegistryTests: XCTestCase {
     func testRegistryFileHasUnescapedSlashes() throws {
         let cs = ControlStore(directory: dir)
         try cs.saveRegistry(Registry(engagements: [.init(path: "/a/b/timetracking")],
-                                     lastUsedPath: "/a/b/timetracking", workstreams: ["Partner/client calls"]))
+                                     lastUsedPath: "/a/b/timetracking", workstreams: ["Calls/meetings"]))
         let text = try String(contentsOf: dir.appendingPathComponent("registry.json"))
         XCTAssertTrue(text.contains("\"/a/b/timetracking\""))
         XCTAssertFalse(text.contains("\\/"))

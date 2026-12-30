@@ -14,9 +14,10 @@ menu bar icon). From its menu you can:
 - Start/stop a timer for the work you're doing right now, or add a manual
   entry for time after the fact.
 - Tag each entry with a **workstream** (a free-form category you define, e.g.
-  "Build", "Client calls", "Admin" — see the shared list in `registry.json` below) and a
-  **phase** (0–3; see "Phases and billing" below).
-- Review and edit past entries.
+  "Build", "Meetings", "Admin" — see the shared list in `registry.json` below).
+  Each entry also carries a **phase** (0–3), taken from the client's
+  `config.json` rather than picked in the menu; see "Phases and billing".
+- Review and edit this month's entries for the most recently used client.
 - Export a month's entries as a CSV (for spreadsheets) and a PDF (a clean,
   invoice-style report) in one action.
 - Track several clients from the one menu. Each client's records live in that
@@ -66,14 +67,16 @@ binds that logic to UI. Splitting them like this is what lets
    automatically.
 
 The app is ad-hoc signed, not notarized. A build made on the Mac that runs it
-opens normally. A copy brought over from another Mac is blocked by Gatekeeper
-the first time: on macOS 15 or later, allow it under System Settings →
+opens normally. A copy brought over from another Mac may be blocked by
+Gatekeeper the first time: on macOS 15 or later, allow it under System Settings →
 Privacy & Security → "Open Anyway"; on macOS 14, right-click the app → Open.
 
 ## Development
 
     swift test                 # TimeCore unit tests
     swift run                  # run the menu-bar app from source
+
+If you fork the project, set your own bundle ID in `Scripts/make-app.sh`.
 
 ## Data
 
@@ -150,16 +153,18 @@ There is no in-app "add client" yet. To register one:
 
 ## Phases and billing
 
-Each entry is stamped with the client's `currentPhase` when it is logged; you
-can change an entry's phase afterwards in the entries window, which offers
-phases 0–3. Reports treat the phase as the billing basis:
+Each entry takes the client's `currentPhase`: a manual entry when it is saved,
+a timer entry when the timer starts. You can change an entry's phase
+afterwards in the entries window, which offers phases 0–3. Reports treat the
+phase as the billing basis:
 
 - **Phase 0** is fixed fee: its hours are listed but never billed by the hour.
 - **Phases 1–3** are hourly: with an `hourlyRate`, the report shows the amount
   due in US dollars; without one, hours only.
 
 To move a client to its next phase, quit the app and edit `currentPhase` in
-that client's `config.json`.
+that client's `config.json`. Keep it between 0 and 3: the app does not check
+it, and reports misplace other values (see "Known gaps").
 
 The rate is per client: each `config.json` carries its own `hourlyRate`, and
 there is no app-wide default. Settings that are the same for every client
@@ -192,6 +197,13 @@ None of these loses or misattributes time in normal use:
 - "This month" shows a client whose `entries.json` can't be read as 0.0h.
 - The export filename rule lives in `Exporter.swift`, outside the unit-tested
   `TimeCore`.
+- `currentPhase` is not validated. An entry with a phase above 3 is billed in
+  the report row labelled "Phases 1–3"; one with a negative phase counts in
+  the total but in neither the fixed-fee nor the hourly row.
+- A `running.json` inside a client folder is a leftover from an early version
+  that kept the timer there. The app never uses or deletes it; the menu shows
+  a warning so you can log that time by hand and remove the file. If the file
+  is unreadable there is no warning.
 - `Registry.normalize` doesn't resolve symlinks, so one folder spelled two ways
   appears twice.
 - Menu polish: `lastError` stays until the next action, and the Stop window

@@ -3,7 +3,7 @@ import XCTest
 
 final class RollupsTests: XCTestCase {
     private func entry(_ date: String, _ hours: Double, phase: Int = 1,
-                       ws: String = "Build (hands-on)") -> TimeEntry {
+                       ws: String = "Build (coding)") -> TimeEntry {
         TimeEntry(date: date, hours: hours, phase: phase, workstream: ws, note: "")
     }
 
@@ -25,10 +25,10 @@ final class RollupsTests: XCTestCase {
 
     func testSubtotalsSortedByHoursDescending() {
         let entries = [entry("2026-08-03", 1, ws: "Admin"),
-                       entry("2026-08-04", 5, ws: "Build (hands-on)"),
+                       entry("2026-08-04", 5, ws: "Build (coding)"),
                        entry("2026-08-05", 2, ws: "Admin")]
         let r = Rollups.rollup(month: "2026-08", entries: entries)
-        XCTAssertEqual(r.subtotals, [Subtotal(workstream: "Build (hands-on)", hours: 5),
+        XCTAssertEqual(r.subtotals, [Subtotal(workstream: "Build (coding)", hours: 5),
                                      Subtotal(workstream: "Admin", hours: 3)])
     }
 

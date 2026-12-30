@@ -42,7 +42,7 @@ final class TrackerTests: XCTestCase {
     private func register(_ paths: [String], lastUsed: String? = nil) throws {
         try ControlStore(directory: controlDir).saveRegistry(
             Registry(engagements: paths.map(RegisteredFolder.init(path:)),
-                     lastUsedPath: lastUsed, workstreams: ["Admin", "Build (hands-on)"]))
+                     lastUsedPath: lastUsed, workstreams: ["Admin", "Build (coding)"]))
     }
 
     private func tracker() -> Tracker {
@@ -63,6 +63,9 @@ final class TrackerTests: XCTestCase {
 
     func testFirstRunCreatesEmptyRegistryWithDefaultWorkstreams() throws {
         try makeClients()   // folders on disk are never registered automatically
+        // An old per-folder timer is only reported for registered folders.
+        try JSONCoding.encoder().encode(RunningTimer(start: t0, phase: 0, workstream: "Admin"))
+            .write(to: URL(fileURLWithPath: acme + "/running.json"))
         let t = tracker()
 
         XCTAssertNil(t.globalError)
@@ -237,10 +240,10 @@ final class TrackerTests: XCTestCase {
         try t.start(workstream: "Admin", clientPath: acme, now: t0)
         try t.addManualEntry(clientPath: globex, date: "2026-10-27", hours: 1, workstream: "Admin", note: "", today: "2026-10-27")
         XCTAssertEqual(t.defaultClient?.path, acme)
-        try t.switchWorkstream(to: "Build (hands-on)", end: t0.addingTimeInterval(1800), note: "")
+        try t.switchWorkstream(to: "Build (coding)", end: t0.addingTimeInterval(1800), note: "")
         XCTAssertEqual(t.running?.engagementPath, acme)
         XCTAssertEqual(t.running?.phase, acmeConfig.currentPhase)
-        XCTAssertEqual(t.running?.workstream, "Build (hands-on)")
+        XCTAssertEqual(t.running?.workstream, "Build (coding)")
         XCTAssertEqual(t.running?.start, t0.addingTimeInterval(1800))
 
         XCTAssertEqual(try entriesOnDisk(acme).last?.hours, 0.5)
@@ -321,7 +324,7 @@ final class TrackerTests: XCTestCase {
     func testLegacyRunningTimerProducesWarningAndIsLeftInPlace() throws {
         try makeClients()
         try register([acme, globex])
-        let legacy = RunningTimer(start: t0, phase: 0, workstream: "Data & schema")
+        let legacy = RunningTimer(start: t0, phase: 0, workstream: "Docs & testing")
         let legacyData = try JSONCoding.encoder().encode(legacy)
         let legacyURL = URL(fileURLWithPath: acme + "/running.json")
         try legacyData.write(to: legacyURL)
@@ -329,7 +332,7 @@ final class TrackerTests: XCTestCase {
         let t = tracker()
         let when = t0.formatted(date: .abbreviated, time: .shortened)
         XCTAssertEqual(t.legacyTimerWarnings, [
-            "Acme: an old running timer from \(when) (Data & schema) was found in running.json. "
+            "Acme: an old running timer from \(when) (Docs & testing) was found in running.json. "
                 + "Log it as a manual entry, then delete that file."
         ])
         XCTAssertNil(t.running)
@@ -349,7 +352,7 @@ final class TrackerTests: XCTestCase {
         let second = tracker()
         XCTAssertEqual(second.running, first.running)
         XCTAssertEqual(second.defaultClient?.path, globex)
-        XCTAssertEqual(second.workstreams, ["Admin", "Build (hands-on)", "Research"])
+        XCTAssertEqual(second.workstreams, ["Admin", "Build (coding)", "Research"])
         XCTAssertEqual(second.clients.map(\.path), [acme, globex])
     }
 
